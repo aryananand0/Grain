@@ -9,7 +9,6 @@ export const SCENES = [
   { id: 'portrait', name: 'Studio portrait' },
   { id: 'coffee', name: 'Warm interior' },
   { id: 'night', name: 'Night lights' },
-  { id: 'garage', name: 'Mixed indoor light' },
   { id: 'dahlia', name: 'Close-up in shade' },
   { id: 'cat', name: 'Fur and texture' },
 ]
@@ -17,7 +16,13 @@ export type SceneId = string
 
 /** Which bundled scene shows a camera at its best. */
 export const sceneFor = (c: CameraProfile) =>
-  c.suits.light < 0.36 ? 'night' : c.id === 'aero' || c.id === 'orchid' ? 'dahlia' : c.family === 'instant' || c.id === 'editorial' || c.id === 'porto160' ? 'portrait' : c.family === 'mono' ? 'garage' : c.family === 'disposable' ? 'cat' : c.suits.warmth > 0.35 ? 'coffee' : c.suits.color > 0.52 ? 'pagoda' : 'garage'
+  c.suits.light < 0.36 ? 'night'
+    : c.id === 'aero' || c.id === 'orchid' ? 'dahlia'
+    : c.family === 'instant' || c.id === 'editorial' || c.id === 'porto160' ? 'portrait'
+    : c.family === 'disposable' ? 'cat'
+    : c.family === 'mono' ? ['portrait', 'pagoda', 'cat'][c.id.length % 3]
+    : c.suits.warmth > 0.35 ? 'coffee'
+    : c.suits.color > 0.52 ? 'pagoda' : ['pagoda', 'dahlia', 'coffee'][c.id.length % 3]
 
 const sources = new Map<string, Promise<Pic>>()
 let own: { id: string; pic: Pic } | null = null
@@ -29,7 +34,7 @@ export async function setOwnSample(blob: Blob) {
   return own.id
 }
 
-const source = (scene: string): Promise<Pic> => {
+export const sampleSource = (scene: string): Promise<Pic> => {
   if (own && scene === own.id) return Promise.resolve(own.pic)
   let p = sources.get(scene)
   if (!p) {
@@ -46,7 +51,7 @@ export async function renderSample(profile: CameraProfile, scene: string, size: 
   const key = [lutKey(profile), JSON.stringify([profile.optics, profile.fx, profile.grain, profile.tape]), scene, size, aspect, JSON.stringify(extra)].join('|')
   const hit = cache.get(key)
   if (hit) return hit
-  const pic = await source(scene)
+  const pic = await sampleSource(scene)
   const url = await enqueue(async () => {
     const r = newRecipe({ camera: profile.id, seed: 4207, profile, crop: { aspect, x: 0, y: 0, zoom: 1, rot: 0, angle: 0, flip: false }, ...extra })
     return URL.createObjectURL(await toBlob(developNow(pic, r, { maxSide: size, bare: true }), 'image/jpeg', 0.86))

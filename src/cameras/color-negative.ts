@@ -12,8 +12,8 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'porto400', name: 'Porto 400', family: '35mm', inspired: 'Kodak Portra 400',
     note: 'The all-rounder. Warm mid-tones, creamy highlights, olive greens and a long, forgiving shoulder.',
-    color: { ev: 0.18, contrast: [0.98, 0.95, 0.88], shift: [0.1, 0.02, -0.1], toe: 1.55, shoulder: 1.45, sat: 1.0, satHigh: 0.72, density: 0.2, black: [0.05, 0.045, 0.045], white: [1, 0.985, 0.94],
-      hues: { r: [6, 1.0, 0.005], o: [3, 1.05, 0.015], y: [-6, 0.95, 0], g: [-20, 0.7, -0.01], c: [-8, 0.75, 0], b: [-12, 0.78, 0.005] }, highTint: [80, 0.014], shadowTint: [200, 0.004] },
+    color: { ev: 0.18, contrast: [0.98, 0.95, 0.88], shift: [0.08, 0.01, -0.05], toe: 1.55, shoulder: 1.45, sat: 1.0, satHigh: 0.72, density: 0.2, black: [0.05, 0.045, 0.045], white: [1, 0.985, 0.955],
+      hues: { r: [6, 1.0, 0.005], o: [3, 1.05, 0.015], y: [-6, 0.95, 0], g: [-20, 0.7, -0.01], c: [-8, 0.75, 0], b: [-12, 0.78, 0.005] }, highTint: [72, 0.008], shadowTint: [200, 0.004] },
     grain: { amount: 0.25, size: 1, color: 0.6, response: [0.95, 1, 0.42] }, optics: { vignette: 0.1 }, fx: { halation: 0.13, bloom: 0.1 },
     body: { shape: 'slr', shell: '#2a2826', grip: '#171514', accent: '#d08d52' }, suits: { light: 0.62, contrast: 0.5, color: 0.5, warmth: 0.3 },
   },

@@ -53,7 +53,7 @@ export function CollectionScreen({ active }: { active: boolean }) {
   const favCams = favorites.map(cameraById).filter((c, i) => c.id === favorites[i])
   return (
     <section className="screen" hidden={!active} aria-label="Camera collection">
-      <div className="head"><h1>Cameras</h1>
+      <div className="head"><h1>Collection</h1>
         <button className="btn slim" onClick={() => useApp.getState().open({ kind: 'creator' })}><Plus size={17} />Make one</button>
       </div>
       <label className="search"><Search size={18} color="var(--faint)" /><input type="search" placeholder="Portra, VHS, night…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cameras" enterKeyHint="search" /></label>

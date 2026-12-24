@@ -323,6 +323,7 @@ export function CameraScreen({ active }: { active: boolean }) {
     setWorking(true)
     try {
       const v = vf.current!
+      v.draw() // the canvas keeps its pixels only until the browser composites, so read it in the same turn
       const poster = await toBlob(v.engine.canvas, 'image/jpeg', 0.85).catch(() => undefined)
       const clip = await r.stop()
       // The visible canvas has no preserved buffer everywhere, so confirm the poster decodes.
@@ -453,7 +454,7 @@ export function CameraScreen({ active }: { active: boolean }) {
           {count !== null && <div className="count" role="timer" aria-live="assertive">{count}</div>}
           {hint && <div className="hint glass" role="status">{hint}</div>}
           {!issue && cs.status === 'live' && count === null && (
-            <div className="lenses glass">
+            <div className={`lenses glass ${recipe.stamp === 'none' || recipe.stamp === 'camcorder' ? '' : 'aside'}`}>
               {cs.lenses.map((l) => <button key={l.id} aria-pressed={cs.lens === l.id} disabled={rolling} onClick={() => void camera().start({ facing: s.facing, wide, lens: l.id })}>{l.label}</button>)}
               {[1, 2, 3].map((z) => {
                 const near = [1, 2, 3].reduce((p, q) => (Math.abs(q - zoom) < Math.abs(p - zoom) ? q : p))

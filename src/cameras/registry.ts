@@ -31,7 +31,7 @@ function lutData(p: CameraProfile) {
   if (!d) {
     const l = lutById(p.lutId)
     d = bakeLut(p.color, l ? { lut: l, mix: p.lutMix ?? 1 } : null)
-    if (baked.size > 80) baked.delete(baked.keys().next().value!)
+    if (baked.size > 32) baked.delete(baked.keys().next().value!)
     baked.set(key, d)
   }
   return d

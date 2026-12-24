@@ -1,8 +1,9 @@
-node_modules
-dist
-.vercel
-test-results
-playwright-report
 *.local
 .DS_Store
 .claude
+.vercel
+dist
+dist-test
+node_modules
+playwright-report
+test-results

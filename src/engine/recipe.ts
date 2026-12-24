@@ -1,4 +1,3 @@
-import { sanitizeCamera } from '../cameras/validate'
 import type { CameraProfile, RGB, StampStyle } from './types'
 
 export const ADJUST_KEYS = [
@@ -51,38 +50,6 @@ export const NO_CROP: Crop = { aspect: 'original', x: 0, y: 0, zoom: 1, rot: 0, 
 export const newRecipe = (p: Partial<Recipe> & { camera: string; seed: number }): Recipe => ({
   v: 1, intensity: 1, adjust: {}, gear: {}, gel: 0, crop: { ...NO_CROP }, frame: 'none', stamp: 'none', stampAt: Date.now(), ...p,
 })
-
-const num = (v: unknown, lo: number, hi: number, d: number) =>
-  typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, lo), hi) : d
-
-/** Repairs or rejects untrusted recipe data (imports, old versions). */
-export function parseRecipe(x: unknown): Recipe {
-  if (!x || typeof x !== 'object') throw new Error('Not a Grain recipe.')
-  const r = x as Record<string, any>
-  if (r.v !== 1) throw new Error('This recipe was made by a newer version of Grain.')
-  if (typeof r.camera !== 'string') throw new Error('The recipe does not name a camera.')
-  const pick = <K extends string>(keys: readonly K[], src: any, lo: number) =>
-    Object.fromEntries(keys.filter((k) => typeof src?.[k] === 'number' && src[k] !== 0).map((k) => [k, num(src[k], lo, 1, 0)])) as Partial<Record<K, number>>
-  const c = r.crop ?? {}
-  return {
-    v: 1,
-    camera: r.camera,
-    ...(r.profile ? { profile: sanitizeCamera(r.profile) } : {}),
-    intensity: num(r.intensity, 0, 1, 1),
-    adjust: pick(ADJUST_KEYS, r.adjust, -1),
-    gear: pick(GEAR_IDS, r.gear, 0),
-    gel: num(r.gel, 0, GELS.length - 1, 0) | 0,
-    crop: {
-      aspect: typeof c.aspect === 'string' && /^(original|\d+(\.\d+)?:\d+(\.\d+)?)$/.test(c.aspect) ? c.aspect : 'original',
-      x: num(c.x, -1, 1, 0), y: num(c.y, -1, 1, 0), zoom: num(c.zoom, 1, 8, 1),
-      rot: num(c.rot, 0, 3, 0) | 0, angle: num(c.angle, -45, 45, 0), flip: !!c.flip,
-    },
-    frame: typeof r.frame === 'string' ? r.frame : 'none',
-    stamp: ['none', 'led', 'digicam', 'camcorder'].includes(r.stamp) ? r.stamp : 'none',
-    stampAt: num(r.stampAt, 0, 8.64e15, Date.now()),
-    seed: num(r.seed, 0, 0xffffff, 1) | 0,
-  }
-}
 
 export const GELS: { name: string; a: RGB; b: RGB }[] = [
   { name: 'Red and blue', a: [1.5, 0.22, 0.2], b: [0.25, 0.4, 1.7] },

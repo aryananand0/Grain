@@ -252,6 +252,7 @@ table.diag { width: 100%; border-collapse: collapse; font-size: 14px; }
 .diag td { padding: 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
 .diag td:last-child { text-align: right; color: var(--dim); overflow-wrap: anywhere; padding-left: 14px; }
 .diag tr:first-child td { border-top: 0; }
+.diag td:first-child { width: 46%; }
 
 /* phone on its side or tablet: controls move beside the finder */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -262,3 +263,19 @@ table.diag { width: 100%; border-collapse: collapse; font-size: 14px; }
 @media (min-width: 760px) { .compare-grid, .sheet-grid { grid-template-columns: repeat(6, 1fr); } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 @media (prefers-reduced-transparency: reduce) { .glass { background: var(--raised); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+
+.notice.over { position: fixed; z-index: 30; background: rgba(0, 0, 0, 0.86); }
+.daybox { content-visibility: auto; contain-intrinsic-size: auto 300px; }
+.keep { display: block; margin: 26px auto 30px; padding: 0 30px; max-width: 44ch; color: var(--dim); font-size: 13px; line-height: 1.45; text-align: center; }
+.bar button.danger { color: #ff8b76; }
+.viewer .table img { max-width: 100cqw; max-height: 100cqh; will-change: transform; }
+
+.bench { flex: none; display: grid; grid-template-columns: 1fr 52px; gap: 8px; padding: 0 16px 4px; height: min(34vh, 300px); }
+.bench .shown { min-width: 0; min-height: 0; display: grid; place-items: center; background: #000; border-radius: 6px; overflow: hidden; touch-action: none; container-type: size; }
+.bench canvas { max-width: 100cqw; max-height: 100cqh; }
+.scenes.col { flex-direction: column; margin: 0; }
+.scenes.col button { aspect-ratio: auto; min-height: 0; font-size: 11px; }
+.slide.hue i { width: 24px; height: 24px; border-radius: 12px; justify-self: end; }
+.slide input[type='checkbox'] { justify-self: end; width: 24px; height: 24px; accent-color: var(--wax); }
+/* The date is burned into the lower right corner; the zoom pill makes room for it. */
+.lenses.aside { left: 10px; transform: none; }
