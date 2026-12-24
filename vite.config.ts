@@ -22,6 +22,7 @@ export default defineConfig({
       workbox: { globPatterns: ['**/*.{js,css,html,woff2}'], navigateFallback: '/index.html', cleanupOutdatedCaches: true },
     }),
   ],
+  optimizeDeps: { include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime', 'zustand', 'zustand/middleware', 'dexie', 'dexie-react-hooks', 'motion/react', 'lucide-react'] },
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },
   test: { include: ['tests/unit/**/*.test.ts'], environment: 'node' },
 } as Parameters<typeof defineConfig>[0])

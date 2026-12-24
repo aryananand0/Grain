@@ -3,7 +3,7 @@ import { bakeLut } from '../engine/color'
 import type { Engine } from '../engine/engine'
 import { lutKey, type Recipe } from '../engine/recipe'
 import type { CameraProfile, Lut3D } from '../engine/types'
-import { builtin, CAMERAS, DEFAULT_CAMERA } from './index'
+import { builtin, DEFAULT_CAMERA, LIBRARY } from './index'
 
 const custom = new Map<string, CameraProfile>()
 const luts = new Map<string, Lut3D>()
@@ -54,4 +54,13 @@ export function prebake(ids: string[]) {
   idle(next)
 }
 
-export const allBuiltin = CAMERAS
+/** Shipped cameras plus the user's own, newest first. */
+export const allCameras = (): CameraProfile[] => [...[...custom.values()].reverse(), ...LIBRARY]
+
+/** No character of its own. With intensity 0 it renders the untouched original through the normal path. */
+export const PLAIN: CameraProfile = {
+  id: 'plain', name: 'Original', family: 'custom', inspired: '', note: '', color: {}, grain: { amount: 0, size: 1, color: 0, response: [1, 1, 1] },
+  body: { shape: 'compact', shell: '#3a3836', grip: '#201e1d', accent: '#c8a07a' }, suits: { light: 0.5, contrast: 0.5, color: 0.5, warmth: 0 },
+}
+/** The recipe's framing with nothing else applied: what "before" means everywhere. */
+export const plainRecipe = (r: Recipe): Recipe => ({ ...r, camera: 'plain', profile: PLAIN, intensity: 0, adjust: {}, gear: {}, frame: 'none', stamp: 'none' })

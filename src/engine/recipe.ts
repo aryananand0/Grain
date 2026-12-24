@@ -1,3 +1,4 @@
+import { sanitizeCamera } from '../cameras/validate'
 import type { CameraProfile, RGB, StampStyle } from './types'
 
 export const ADJUST_KEYS = [
@@ -66,7 +67,7 @@ export function parseRecipe(x: unknown): Recipe {
   return {
     v: 1,
     camera: r.camera,
-    profile: r.profile,
+    ...(r.profile ? { profile: sanitizeCamera(r.profile) } : {}),
     intensity: num(r.intensity, 0, 1, 1),
     adjust: pick(ADJUST_KEYS, r.adjust, -1),
     gear: pick(GEAR_IDS, r.gear, 0),
@@ -109,7 +110,13 @@ export interface Look {
   tape: CameraProfile['tape'] | null
 }
 
-export const lutKey = (p: CameraProfile) => (p.lutId ? `${p.id}+${p.lutId}@${p.lutMix ?? 1}` : p.id) + (p.custom ? JSON.stringify(p.color) : '')
+const keys = new WeakMap<CameraProfile, string>()
+/** Always derived from the colour model itself, so no imported camera can alias another camera's cached LUT. */
+export const lutKey = (p: CameraProfile) => {
+  let k = keys.get(p)
+  if (!k) keys.set(p, (k = JSON.stringify([p.color, p.lutId ?? null, p.lutId ? p.lutMix ?? 1 : 0])))
+  return k
+}
 
 export function resolveLook(p: CameraProfile, r: Pick<Recipe, 'intensity' | 'adjust' | 'gear' | 'gel'>): Look {
   const a = r.adjust

@@ -1,4 +1,4 @@
-import type { CameraProfile } from '../engine/types'
+import type { BodyShape, CameraProfile } from '../engine/types'
 
 /** Structural check for built-in and imported cameras. Returns human-readable problems. */
 export function validateCamera(p: unknown): string[] {
@@ -30,4 +30,37 @@ export function validateCamera(p: unknown): string[] {
   if (!c.body || !['shell', 'grip', 'accent'].every((k) => /^#[0-9a-f]{6}$/i.test((c.body as any)[k]))) e.push('body colours must be hex values.')
   if (!c.suits) e.push('suits is missing.')
   return e
+}
+
+const COLOR = ['ev', 'balance', 'mix', 'contrast', 'shift', 'toe', 'shoulder', 'black', 'white', 'sat', 'satShadow', 'satHigh', 'density', 'hues', 'shadowTint', 'midTint', 'highTint', 'mono', 'infrared']
+const OPTICS = ['distort', 'fisheye', 'ca', 'soft', 'softEdge', 'sharp', 'radius', 'vignette', 'flash']
+const FX = ['halation', 'halationTint', 'bloom', 'diffuse', 'leak', 'leakHue', 'dust', 'scratch', 'smear', 'chromaNoise', 'bits', 'weave', 'flicker']
+const TAPE = ['luma', 'chroma', 'bleed', 'jitter', 'tracking', 'noise', 'headSwitch', 'dropout', 'scanline', 'ring', 'lines']
+export const SHAPES: BodyShape[] = ['compact', 'slr', 'rangefinder', 'disposable', 'digicam', 'folding', 'instant', 'cine', 'super8', 'camcorder', 'tlr', 'toy', 'diver', 'medium', 'phone']
+
+const pick = (src: any, keys: string[]) => Object.fromEntries(keys.filter((k) => src?.[k] !== undefined && src[k] !== null).map((k) => [k, structuredClone(src[k])]))
+const inRange = (v: unknown, lo: number, hi: number, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(Math.max(v, lo), hi) : d)
+
+/** Rebuilds an untrusted camera from known fields only. Throws if it is not usable. */
+export function sanitizeCamera(x: unknown): CameraProfile {
+  const problems = validateCamera(x)
+  if (problems.length) throw new Error(`This camera cannot be used. ${problems[0]}`)
+  const c = x as CameraProfile
+  const s = c.suits
+  const out: CameraProfile = {
+    id: c.id.startsWith('custom:') ? c.id.slice(0, 80) : `custom:${c.id.slice(0, 72)}`,
+    name: c.name, family: 'custom', inspired: c.inspired.slice(0, 200), note: c.note.slice(0, 400), custom: true,
+    color: pick(c.color, COLOR),
+    grain: { amount: c.grain.amount, size: c.grain.size, color: inRange(c.grain.color, 0, 1, 0.5), response: [0, 1, 2].map((i) => inRange(c.grain.response[i], 0, 3, 1)) as [number, number, number] },
+    optics: pick(c.optics, OPTICS), fx: pick(c.fx, FX),
+    ...(c.tape ? { tape: { luma: 330, chroma: 60, bleed: 0, jitter: 0, tracking: 0, noise: 0, headSwitch: 0, dropout: 0, scanline: 0, ring: 0, lines: 480, ...pick(c.tape, TAPE) } } : {}),
+    ...(typeof c.fps === 'number' ? { fps: inRange(c.fps, 6, 60, 24) } : {}),
+    ...(typeof c.frame === 'string' ? { frame: c.frame.slice(0, 40) } : {}),
+    ...(typeof c.aspect === 'string' && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(c.aspect) ? { aspect: c.aspect } : {}),
+    ...(['none', 'led', 'digicam', 'camcorder'].includes(c.stamp as string) ? { stamp: c.stamp } : {}),
+    body: { shape: SHAPES.includes(c.body.shape) ? c.body.shape : 'compact', shell: c.body.shell, grip: c.body.grip, accent: c.body.accent },
+    suits: { light: inRange(s.light, 0, 1, 0.5), contrast: inRange(s.contrast, 0, 1, 0.5), color: inRange(s.color, 0, 1, 0.5), warmth: inRange(s.warmth, -1, 1, 0) },
+    ...(typeof c.lutId === 'string' ? { lutId: c.lutId.slice(0, 80), lutMix: inRange(c.lutMix, 0, 1, 1) } : {}),
+  }
+  return out
 }

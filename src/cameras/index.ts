@@ -3,6 +3,7 @@ import { NEGATIVE } from './color-negative'
 import { DIGITAL, EXPERIMENTAL, VIDEO } from './digital-video'
 import { CINEMA, INSTANT } from './instant-cinema'
 import { MONO, SLIDE } from './mono-slide'
+import { RECIPES } from './recipes'
 
 export const CAMERAS: CameraProfile[] = [...NEGATIVE, ...DIGITAL, ...INSTANT, ...CINEMA, ...MONO, ...SLIDE, ...VIDEO, ...EXPERIMENTAL]
 
@@ -16,8 +17,13 @@ export const FAMILIES: { id: Family; name: string; blurb: string }[] = [
   { id: 'slide', name: 'Slide and medium format', blurb: 'Bigger film, denser colour' },
   { id: 'video', name: 'Tape and small gauge', blurb: 'Moving pictures at home' },
   { id: 'experimental', name: 'Experimental', blurb: 'Wrong chemistry, odd lenses' },
+  { id: 'recipe', name: 'House recipes', blurb: 'Familiar stocks, altered on purpose' },
 ]
 
-const byId = new Map(CAMERAS.map((c) => [c.id, c]))
+export { RECIPES }
+/** Everything that ships with the app. */
+export const LIBRARY = [...CAMERAS, ...RECIPES]
+
+const byId = new Map(LIBRARY.map((c) => [c.id, c]))
 export const builtin = (id: string) => byId.get(id)
 export const DEFAULT_CAMERA = 'porto400'
