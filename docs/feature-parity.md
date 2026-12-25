@@ -43,9 +43,16 @@ Read these with care. The pairs that set the colours are the pairs that measure 
 | CPM35 | Pale blue point and shoot | Bluebell 35 | Estimated | |
 | DQS | Disposable with pink whites | Dash 24 | Estimated | Skin runs pinker than the other disposables, as in the examples |
 | KV88 | Soviet medium format, teal and vignette | Vesna 88 | Estimated | |
+| KV80 | Successor of KV88, smoother | Vesna 80 | By description | No picture made with it was found. Grain's idea of a gentler KV88 |
 | S Classic | Square 6×6 | Quadrat 6 | Estimated | |
 | 135 SR | Panorama over the sprocket holes | Sprocket 35 | Estimated | |
-| FXN R | Modern digital with film colour | Pocket 5 | Estimated | |
+| SRX | Successor of 135 SR | Ribbon 35 | By description | No picture made with it was found. Grain's idea of a cleaner 135 SR |
+| FXN R | Modern digital with film colour | Pocket 5, Standard | Estimated | |
+| FXN2 | A second colour for FXN: smoother tones and colours | Pocket 5, Smooth | By description | Made from that one sentence in the release notes |
+| FX3-3 | A second colour for CCD: smoother tones and colours | Pico 4, Smooth | By description | Made from that one sentence in the release notes |
+| OFM, OFM R | Film camera with several profiles named like movie stocks | Feature 35, five films | Estimated for 19 P, by description for 03 G, 07 FF, 22 M and C400 | The pictures do not say which profile made them; their author mostly used 19 P. 19 P2 and any later profiles are not covered |
+| PAF, PAF R | Peel-apart instant film, white border, a little dark | Peel 100, two films | Estimated for EC100 and EB3000 | EB3000 was matched on black level, white level and tint only |
+| DAM | Video camera with an A709 profile | Cine 709 | By description | No footage was found. Read as the usual Rec. 709 look of cinema cameras, which is a guess |
 | GRD R | Pocket digital, hard contrast | Compact '07 | Estimated | |
 | GR F | Street compact with several looks | Street D, three films | By description | |
 | IR | False-colour infrared | Red Canopy | Partial | A phone records no infrared, so Grain recolours leaves |
@@ -58,8 +65,7 @@ Read these with care. The pairs that set the colours are the pairs that measure 
 | D Slide | Slide film in a mount | Clear 100 or Carousel, slide border | By description | |
 | Inst SQ, Inst SQC | Square instant, mono and colour | Square 600, Peel 100 | By description | |
 | Collage | Several pictures on a page | Booth, Half and Action sheets | Partial | No free layouts |
-| FQS R | A later version of FQS | Festa 27 | Partial | No separate camera; no example found |
-| OFM, OFM R, PAF R, FXN2, FX3-3, KV80, SRX, DAM | Newer names seen in listings | None | Missing | Nothing reliable was found to match, so nothing is claimed |
+| FQS R | A later version of FQS, warmer and harder | Festa 27, Matsuri 400 film | Estimated | |
 | VHS, V Classic, V FunS | Tape and camcorder | Rental VHS, Holiday 8, Mini DV | By description | |
 | 8mm, 16mm, Kino | Home and cinema film | Home Reel 8, Reel 16, Stage 500 | By description | |
 | DCR, Glow, Slide P, InstSS | Other video looks | Mini DV, Reverie, Carousel, Minuet | By description | Nearest look, not a match |
@@ -67,7 +73,21 @@ Read these with care. The pairs that set the colours are the pairs that measure 
 
 Porto 400, Neon 800, After Dark and the others not named here are Grain's own and are not presented as copies of anything.
 
-You can search the collection by a Dazz name. "D Exp", "KD400", "FQS" and "CCD" all find the right camera.
+The C400 film that Dazz sells for OFM, KV80 and SRX is Citrus 400 in all three Grain cameras. It is made from its name alone.
+
+You can search the collection by a Dazz name. "D Exp", "KD400", "FQS", "OFM", "PAF" and "CCD" all find the right camera.
+
+### How the newest ones were matched
+
+No untouched originals of these pictures exist in public. Known subjects such as cloud, sky, asphalt, snow and skin were measured in the finished pictures, their likely original colour was assumed, and the film model was fitted to that. The number is the typical difference that remains, in the same unit as above. It leans on those assumptions, so it is weaker evidence than a real pair.
+
+| Dazz Cam | Pictures used | Grain | Difference left | Next closest Grain camera |
+| --- | --- | --- | --- | --- |
+| OFM R | 6 | Feature 35, Dusk 500 | 2.2 | 3.4, Candid 100 |
+| PAF R, EC100 | 9 | Peel 100, Proof 100 | 2.7 | not measured |
+| FQS R | 8 | Festa 27, Matsuri 400 | 1.6 | 2.4, Weekender |
+
+![The newest cameras and films on the same photographs](images/newer.jpg)
 
 ## Accessories and controls
 
@@ -122,7 +142,7 @@ What was wrong with the earlier versions:
 Pictures used for matching belong to the people who posted them, so they are linked here and not copied into this repository.
 
 - Before and after pairs: [anhyee](https://www.lemon8-app.com/anhyee/7204766515097371138) (KG100, KD400, NT16), [erinrobi15](https://www.lemon8-app.com/@erinrobi15/7270747317228028418) (D FunS, D Classic, S 67), [nrdhyh.1](https://www.lemon8-app.com/@nrdhyh.1/7277167905056408065) (D Classic, CT2F, Inst C), [Smallworks](https://smallworks.jp/iphone16-dazzcamera-review/) (CCD R and several others)
-- More examples: [weneunice](https://www.lemon8-app.com/weneunice/7171286895924625922), [Yuta Kosugi](https://note.com/yutakosugi/n/n6f48e0320932), [Yui Torizuka](https://note.com/yui_torizuka/n/ned14a919e2b2), [imsai1212](https://note.com/imsai1212/n/n06129885e136), [himashigoto](https://himashigoto.com/dazz-camera-dqs/), [apptopi](https://apptopi.jp/2021/05/07/dazz/), [share-photography](https://share-photography.com/dazz/)
+- More examples: [weneunice](https://www.lemon8-app.com/weneunice/7171286895924625922), [Yuta Kosugi](https://note.com/yutakosugi/n/n6f48e0320932), [Yui Torizuka](https://note.com/yui_torizuka/n/ned14a919e2b2), [imsai1212](https://note.com/imsai1212/n/n06129885e136), [himashigoto](https://himashigoto.com/dazz-camera-dqs/), [kakikuke_capo](https://note.com/kakikuke_capo/n/n0ae46254dba3) (OFM R), [Hendigi](https://hendigi.com/dazz-camera-paf/) and [supho_to](https://note.com/supho_to/n/n11d542ecd26d) (PAF R), [apptopi](https://apptopi.jp/2021/05/07/dazz/), [share-photography](https://share-photography.com/dazz/)
 - Descriptions of cameras and features: [Parallaxaview](https://parallaxaview.com/dazz-cam-app-review/), [its list of filters](https://parallaxaview.com/best-dazz-cam-filters/), [Tricksvile](https://tricksvile.com/dazz-cam/), [Qunar](https://travelnews.qunar.com/qa_strategy/dazz-camera-filter-suitable-shooting-scenes)
 - Benchmark photographs, all CC0. The sheets above show ["Black Family"](https://stocksnap.io/photo/black-family-FOMJTSRHS3) by Family First, ["Smiling Woman"](https://stocksnap.io/photo/smiling-woman-W6GFOSFAXA) by Matt Moloney, ["Male Professional"](https://stocksnap.io/photo/male-professional-6QXAIH13O6) by Kristin Hardwick, ["Free urban alley night image"](https://www.rawpixel.com/image/5903327/photo-image-lights-public-domain-shadow), ["People Family"](https://stocksnap.io/photo/people-family-Z59RZ5SREK) by Natalya Zaritskaya, ["Hamburger Food"](https://stocksnap.io/photo/hamburger-food-AWEH8SQCHN) by Jakub Kapusnak, and three of the sample photographs credited in the [README](../README.md#credits)
 

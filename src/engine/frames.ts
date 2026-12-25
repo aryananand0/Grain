@@ -96,6 +96,27 @@ export const FRAMES: FrameDef[] = [
     for (let i = 0; i <= n; i++) c.lineTo(b.x - o + wob(), b.y + b.h + o - ((b.h + 2 * o) * i) / n)
     c.fill()
   } },
+  { id: 'peel', name: 'Peel-apart', pad: (a) => (a >= 1 ? [0.09, 0.075, 0.09, 0.075] : [0.075, 0.09, 0.075, 0.09]), draw: (c, W, H, _b, r) => paper(c, W, H, '#f3f4f6', r, 0.04),
+    // The paper mask never cuts clean: the border bites into the picture a little, most of all at the ends.
+    over: (c, _W, _H, b) => {
+      const r = rng(709), n = 140
+      c.fillStyle = '#f3f4f6'
+      const edge = (x0: number, y0: number, x1: number, y1: number, nx: number, ny: number, deep: number) => {
+        c.beginPath()
+        c.moveTo(x0 - nx, y0 - ny)
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, d = b.s * deep * (0.2 + 0.8 * r() ** 5)
+          c.lineTo(x0 + (x1 - x0) * t + nx * d, y0 + (y1 - y0) * t + ny * d)
+        }
+        c.lineTo(x1 - nx, y1 - ny)
+        c.fill()
+      }
+      const R = b.x + b.w, B = b.y + b.h, ends = b.w < b.h
+      edge(b.x, b.y, R, b.y, 0, 1, ends ? 0.004 : 0.0015)
+      edge(b.x, B, R, B, 0, -1, ends ? 0.007 : 0.0015)
+      edge(b.x, b.y, b.x, B, 1, 0, ends ? 0.0015 : 0.004)
+      edge(R, b.y, R, B, -1, 0, ends ? 0.0015 : 0.007)
+    } },
   { id: 'strip', name: '35mm strip', pad: (a) => (a >= 1 ? [0.2, 0.035, 0.2, 0.035] : [0.035, 0.2, 0.035, 0.2]), radius: 0.008, draw: (c, W, H, b) => {
     c.fillStyle = '#120c08'
     c.fillRect(0, 0, W, H)

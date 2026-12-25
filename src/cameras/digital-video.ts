@@ -3,8 +3,12 @@ import type { CameraProfile, Tape } from '../engine/types'
 
 export const DIGITAL: CameraProfile[] = [
   {
-    id: 'pico', name: 'Pico 4', family: 'digital', inspired: 'early-2000s CCD compacts', finds: 'ccd r ccd',
+    id: 'pico', name: 'Pico 4', family: 'digital', inspired: 'early-2000s CCD compacts', finds: 'ccd r ccd fx3-3',
     note: 'Four megapixels of CCD. Cyan skies, olive shadows, rich reds and smear off bright lamps.',
+    films: [
+      { id: 'vivid', name: 'Standard', note: 'The card as it came: cyan skies, olive shadows, rich reds.', can: ['#b9bdc2', '#2b6cb0'], color: { ev: -0.9, contrast: [1.547, 1.569, 1.527], shift: [-0.19, 0, -0.127], toe: 1, shoulder: 4.964, purity: 0.75, sat: 1.097, satHigh: 0.964, satShadow: 0.819, density: 0.28, skin: 0.7, black: [0.019, 0.012, 0.008], white: [1, 0.987, 1], shadowTint: [136, 0.002], midTint: [353, 0.007], highTint: [334, 0.002], hues: { r: [0.4, 0.96, 0.003], o: [2.5, 0.95, 0.001], y: [-2.9, 1.05, -0.009], g: [-5.2, 0.89, -0.017], c: [-6.5, 1.02, 0.008], b: [-4.6, 1.23, 0.009], m: [0.6, 0.99, 0.001] } } },
+      { id: 'smooth', name: 'Smooth', note: 'Softer steps from dark to light and calmer colour, kinder to faces.', can: ['#d9d3e8', '#8fb4cf'], color: { ev: -0.3, contrast: [1.14, 1.16, 1.13], shift: [-0.12, 0, -0.08], toe: 1.2, shoulder: 2.4, sat: 0.96, satHigh: 0.92, satShadow: 0.86, density: 0.2, skin: 0.7, black: [0.034, 0.036, 0.04], white: [0.992, 0.985, 0.985], hues: { o: [2.5, 0.97, 0.01], y: [-3, 1, 0], g: [-4, 0.84, 0], c: [-6, 0.96, 0.01], b: [-5, 1.04, 0.01] }, midTint: [353, 0.004] } },
+    ],
     color: { ev: -0.9, contrast: [1.547, 1.569, 1.527], shift: [-0.19, 0, -0.127], toe: 1, shoulder: 4.964, purity: 0.75, sat: 1.097, satHigh: 0.964, satShadow: 0.819, density: 0.28, skin: 0.7, black: [0.019, 0.012, 0.008], white: [1, 0.987, 1], shadowTint: [136, 0.002], midTint: [353, 0.007], highTint: [334, 0.002], hues: { r: [0.4, 0.96, 0.003], o: [2.5, 0.95, 0.001], y: [-2.9, 1.05, -0.009], g: [-5.2, 0.89, -0.017], c: [-6.5, 1.02, 0.008], b: [-4.6, 1.23, 0.009], m: [0.6, 0.99, 0.001] } },
     grain: { amount: 0.08, size: 1.2, color: 0.8, response: [1.3, 0.7, 0.2] }, optics: { soft: 0.18, sharp: 0.32, radius: 0.0013, ca: 0.25, vignette: 0.1 }, fx: { smear: 0.35, chromaNoise: 0.2, bloom: 0.08 },
     stamp: 'digicam', aspect: '3:4', body: { shape: 'digicam', shell: '#b9bdc2', grip: '#8d9297', accent: '#2b6cb0' }, suits: { light: 0.55, contrast: 0.55, color: 0.55, warmth: -0.1 },
@@ -18,8 +22,12 @@ export const DIGITAL: CameraProfile[] = [
     stamp: 'digicam', aspect: '3:4', body: { shape: 'digicam', shell: '#e79ac0', grip: '#c56a98', accent: '#f5f3ff' }, suits: { light: 0.35, contrast: 0.5, color: 0.5, warmth: 0 },
   },
   {
-    id: 'pocket5', name: 'Pocket 5', family: 'digital', inspired: 'mid-2000s pocket digitals', finds: 'fxn r',
+    id: 'pocket5', name: 'Pocket 5', family: 'digital', inspired: 'mid-2000s pocket digitals', finds: 'fxn r fxn2',
     note: 'Everyday JPEGs on a cold white balance: steel-blue shade, bright skies and heavy sharpening.',
+    films: [
+      { id: 'vivid', name: 'Standard', note: 'Straight from the card: cold shade, bright sky.', can: ['#5b6066', '#d2d6da'], color: { balance: [0.95, 1, 1.09], ev: -0.193, contrast: [1.172, 1.086, 1.097], shift: [0.008, 0, 0.163], toe: 2.046, shoulder: 2.032, purity: 0.75, sat: 1.096, satHigh: 1.032, satShadow: 0.92, density: 0.256, skin: 0.7, black: [0, 0, 0.002], white: [0.955, 0.985, 1], hues: { r: [-2.5, 1.02, 0.028], o: [-0, 1.03, 0.007], g: [-1.2, 0.97, 0.005], b: [-2.5, 1.11, -0.05], p: [-1.3, 0.99, 0.002] } } },
+      { id: 'smooth', name: 'Smooth', note: 'Lower contrast and milder colour. Shadows open up and skies turn powdery.', can: ['#cfd8e4', '#e8c9b4'], color: { balance: [0.98, 1, 1.08], ev: 0.08, contrast: [0.96, 0.93, 0.92], shift: [0, 0, 0.06], toe: 1.5, shoulder: 1.6, sat: 0.96, satHigh: 0.95, satShadow: 0.9, density: 0.16, skin: 0.7, black: [0.03, 0.034, 0.042], white: [0.97, 0.98, 1], hues: { r: [-1, 0.98, 0.02], o: [0, 1, 0.01], g: [2, 0.88, 0.01], b: [-3, 0.94, 0] } } },
+    ],
     color: { balance: [0.95, 1, 1.09], ev: -0.193, contrast: [1.172, 1.086, 1.097], shift: [0.008, 0, 0.163], toe: 2.046, shoulder: 2.032, purity: 0.75, sat: 1.096, satHigh: 1.032, satShadow: 0.92, density: 0.256, skin: 0.7, black: [0, 0, 0.002], white: [0.955, 0.985, 1], hues: { r: [-2.5, 1.02, 0.028], o: [-0, 1.03, 0.007], g: [-1.2, 0.97, 0.005], b: [-2.5, 1.11, -0.05], p: [-1.3, 0.99, 0.002] } },
     grain: { amount: 0.05, size: 1, color: 0.9, response: [1.2, 0.8, 0.2] }, optics: { soft: 0.36, sharp: 0.85, radius: 0.0012, ca: 0.4, vignette: 0.08 }, fx: { chromaNoise: 0.16, bloom: 0.04 },
     aspect: '3:4', body: { shape: 'digicam', shell: '#5b6066', grip: '#3c4045', accent: '#d2d6da' }, suits: { light: 0.6, contrast: 0.45, color: 0.5, warmth: 0.2 },
@@ -85,6 +93,13 @@ export const VIDEO: CameraProfile[] = [
     grain: { amount: 0, size: 1, color: 0, response: [1, 1, 1] }, optics: { soft: 0.2, radius: 0.0016, vignette: 0.06 }, fx: { bloom: 0.14, smear: 0.4 },
     tape: tape({ luma: 400, chroma: 62, bleed: 0.8, jitter: 0.35, tracking: 0.12, noise: 0.45, headSwitch: 0.5, dropout: 0.35, scanline: 0.7, ring: 0.45 }), fps: 30, stamp: 'camcorder', aspect: '3:4',
     body: { shape: 'camcorder', shell: '#55524d', grip: '#262422', accent: '#c9a45b' }, suits: { light: 0.55, contrast: 0.45, color: 0.5, warmth: 0.2 },
+  },
+  {
+    id: 'cine709', name: 'Cine 709', family: 'video', inspired: 'digital cinema cameras with their standard Rec. 709 look', finds: 'dam a709 rec709 rec 709 cinema video',
+    note: 'Clean modern video with a film-school grade. Full shadows, muted colour and highlights that fade out softly. No tape at all.',
+    color: { ev: 0.36, contrast: [1.2, 1.2, 1.18], shift: [0.02, 0, 0.02], toe: 2, shoulder: 1.05, sat: 0.68, satShadow: 1.05, satHigh: 0.5, density: 0.34, skin: 0.7, black: [0.022, 0.026, 0.03], white: [0.945, 0.95, 0.93], hues: { r: [2, 1.04, 0], o: [2, 1.08, 0.01], g: [8, 0.76, 0], c: [-4, 0.95, 0], b: [-8, 0.88, 0] }, shadowTint: [200, 0.014], highTint: [95, 0.012] },
+    grain: { amount: 0.06, size: 0.8, color: 0.5, response: [1.2, 0.9, 0.3] }, optics: { vignette: 0.06 }, fx: { bloom: 0.1, halation: 0.06 },
+    fps: 30, aspect: '9:16', body: { shape: 'camcorder', shell: '#33363b', grip: '#17181b', accent: '#e0483c' }, suits: { light: 0.55, contrast: 0.6, color: 0.3, warmth: 0.1 },
   },
   {
     id: 'minidv', name: 'Mini DV', family: 'video', inspired: 'MiniDV tape',

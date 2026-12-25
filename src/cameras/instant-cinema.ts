@@ -1,4 +1,5 @@
 import type { CameraProfile } from '../engine/types'
+import { CITRUS } from './color-negative'
 
 export const INSTANT: CameraProfile[] = [
   {
@@ -25,12 +26,16 @@ export const INSTANT: CameraProfile[] = [
     frame: 'mini', aspect: '3:4', body: { shape: 'instant', shell: '#c9dfe4', grip: '#eef2f1', accent: '#f19cab' }, suits: { light: 0.5, contrast: 0.5, color: 0.45, warmth: -0.1 },
   },
   {
-    id: 'peel100', name: 'Peel 100', family: 'instant', inspired: 'Fujifilm FP-100C pack film',
-    note: 'Peel-apart studio proofs. Clean, saturated and glossy with cyan-rich blacks.',
-    color: { ev: 0.02, contrast: [1.28, 1.22, 1.14], shift: [-0.12, 0.03, 0.08], toe: 1.7, shoulder: 1.8, sat: 1.14, satHigh: 0.96, density: 0.36, black: [0.012, 0.064, 0.082], white: [0.985, 0.985, 0.965],
-      hues: { r: [-6, 1.12, -0.01], o: [-4, 1, 0], g: [10, 0.95, -0.01], c: [4, 1.1, 0], b: [4, 1.1, -0.01] }, shadowTint: [200, 0.036] },
-    grain: { amount: 0.08, size: 1, color: 0.4, response: [1, 0.8, 0.3] }, optics: { vignette: 0.12 }, fx: { bloom: 0.05 },
-    frame: 'rebate', aspect: '4:5', body: { shape: 'folding', shell: '#8d9296', grip: '#1d1f21', accent: '#4c8fa0' }, suits: { light: 0.5, contrast: 0.5, color: 0.6, warmth: 0 },
+    id: 'peel100', name: 'Peel 100', family: 'instant', inspired: 'peel-apart pack film, colour and black and white', finds: 'paf r paf ec100 eb3000 polaroid land pack film',
+    note: 'Peel-apart studio proofs. Dense and a little dark, with ink-blue skies, plum blacks and a ragged white border.',
+    films: [
+      { id: 'proof100', name: 'Proof 100', note: 'Colour. Dense, slightly dark, with deep blue skies and plum in the black.', can: ['#c4342c', '#2f7a46'], color: { ev: -0.9, contrast: [1.876, 1.501, 1.371], shift: [-0.116, 0, 0.446], toe: 1, shoulder: 4.466, purity: 0.75, sat: 0.842, satHigh: 0.892, satShadow: 0.773, density: 0.7, skin: 0.7, black: [0.046, 0.019, 0.03], white: [0.934, 0.989, 0.986], shadowTint: [110.335, 0.006], highTint: [60.185, 0.002], hues: { r: [-0.375, 0.852, -0.05], o: [1.365, 1.049, 0.03], y: [-11.139, 0.913, -0.049], c: [0.51, 1.035, -0.001], b: [1.348, 0.787, 0.022], p: [0.68, 1.167, -0.009], m: [1.44, 0.908, 0.011] } } },
+      { id: 'proof3000', name: 'Proof 3000', note: 'Black and white for dim rooms. Flat, silvery greys and blacks that stop at charcoal.', can: ['#2a2c30', '#2f7a46'],
+        color: { mono: [0.34, 0.46, 0.2], ev: 0, contrast: 0.92, toe: 1.7, shoulder: 1.8, black: [0.236, 0.244, 0.252], white: [0.965, 0.968, 0.98] }, grain: { amount: 0.3, size: 1.5, color: 0 } },
+    ],
+    color: { ev: -0.9, contrast: [1.876, 1.501, 1.371], shift: [-0.116, 0, 0.446], toe: 1, shoulder: 4.466, purity: 0.75, sat: 0.842, satHigh: 0.892, satShadow: 0.773, density: 0.7, skin: 0.7, black: [0.046, 0.019, 0.03], white: [0.934, 0.989, 0.986], shadowTint: [110.335, 0.006], highTint: [60.185, 0.002], hues: { r: [-0.375, 0.852, -0.05], o: [1.365, 1.049, 0.03], y: [-11.139, 0.913, -0.049], c: [0.51, 1.035, -0.001], b: [1.348, 0.787, 0.022], p: [0.68, 1.167, -0.009], m: [1.44, 0.908, 0.011] } },
+    grain: { amount: 0.1, size: 1.1, color: 0.4, response: [1, 0.8, 0.3] }, optics: { vignette: 0.2, softEdge: 0.15 }, fx: { bloom: 0.06 },
+    frame: 'peel', aspect: '3:4', body: { shape: 'folding', shell: '#8d9296', grip: '#1d1f21', accent: '#4c8fa0' }, suits: { light: 0.5, contrast: 0.5, color: 0.6, warmth: 0 },
   },
   {
     id: 'lapsed600', name: 'Lapsed 600', family: 'instant', inspired: 'expired Polaroid film',
@@ -50,6 +55,23 @@ export const CINEMA: CameraProfile[] = [
       hues: { r: [4, 1.22, 0], o: [2, 1.08, 0], y: [-6, 0.95, 0], g: [18, 0.85, 0], c: [2, 1.12, 0], b: [-16, 1.0, 0] }, shadowTint: [215, 0.022], highTint: [60, 0.01] },
     grain: { amount: 0.44, size: 1.25, color: 0.65, response: [1.2, 1, 0.4] }, optics: { vignette: 0.14 }, fx: { halation: 1.25, halationTint: [1, 0.16, 0.05], bloom: 0.26 },
     body: { shape: 'slr', shell: '#1c2126', grip: '#101214', accent: '#e23d2e' }, suits: { light: 0.15, contrast: 0.7, color: 0.5, warmth: 0.3 },
+  },
+  {
+    id: 'feature35', name: 'Feature 35', family: 'cinema', inspired: 'motion-picture stocks in a stills camera', finds: 'ofm r ofm 19p 19 p 07ff 07 ff 03g 03 g 22m 22 m c400 fuji x-t',
+    note: 'Five films in one body, four of them from the movies. Soft contrast, faded reds and dusty, lavender-blue skies.',
+    films: [
+      { id: 'dusk500', name: 'Dusk 500', note: 'Tungsten film on a print. Dusty lavender skies, faded reds, blue in the black.', can: ['#5b3f96', '#e9dcc0'], color: { ev: -0.033, contrast: [1.23, 1.226, 1.346], shift: [0.065, 0, -0.142], toe: 1, shoulder: 2.725, purity: 0.75, sat: 0.86, satHigh: 1.158, satShadow: 0.958, density: 0.241, skin: 0.7, black: [0.03, 0.05, 0.09], white: [0.954, 0.95, 0.969], shadowTint: [275, 0.014], midTint: [320, 0.007], hues: { r: [-1.525, 0.932, -0.012], o: [4.31, 1.225, -0.05], y: [-3.605, 0.923, -0.006], g: [1.297, 1.023, 0], c: [0.873, 1.031, 0.005], b: [0.355, 0.545, 0.04] } } },
+      { id: 'noon250', name: 'Noon 250', note: 'Daylight film. Even, airy and gently teal in the shade.', can: ['#69b9a4', '#f0eadb'],
+        color: { ev: 0.18, contrast: [0.94, 0.95, 0.9], toe: 1.4, shoulder: 1.6, sat: 0.9, satHigh: 0.9, density: 0.16, skin: 0.7, black: [0.05, 0.072, 0.078], white: [0.978, 0.972, 0.955], hues: { r: [2, 1, 0.01], y: [-4, 0.92, 0], g: [10, 0.78, 0.01], c: [-2, 1, 0], b: [-10, 0.86, 0.01] }, shadowTint: [190, 0.026], highTint: [60, 0.004] }, grain: { amount: 0.18 } },
+      { id: 'bright50', name: 'Bright 50', note: 'The finest grain, for full sun. Golden, saturated and crisp.', can: ['#8a5a2f', '#d9d4ee'],
+        color: { ev: -0.02, contrast: [1.24, 1.16, 1.06], shift: [0.05, 0, -0.03], toe: 1.8, shoulder: 1.8, sat: 1.08, satHigh: 0.96, density: 0.36, skin: 0.7, black: [0.026, 0.028, 0.028], white: [0.99, 0.965, 0.9], hues: { r: [4, 1.06, 0], y: [-8, 1.06, 0], g: [-14, 0.84, -0.01], b: [-4, 1, -0.02] }, midTint: [72, 0.01], highTint: [80, 0.014] }, grain: { amount: 0.08, size: 0.8 } },
+      { id: 'silver200', name: 'Silver 200', note: 'Black and white movie negative. Deep, gritty and glowing at the lamps.', can: ['#d5d5d2', '#1d1d1f'],
+        color: { mono: [0.4, 0.42, 0.18], ev: 0.06, contrast: 1.2, toe: 1.7, shoulder: 1.6, black: [0.04, 0.04, 0.043], white: [0.965, 0.962, 0.95] }, grain: { amount: 0.42, size: 1.2, color: 0 }, fx: { halation: 0.3, bloom: 0.16 } },
+      CITRUS,
+    ],
+    color: { ev: -0.033, contrast: [1.23, 1.226, 1.346], shift: [0.065, 0, -0.142], toe: 1, shoulder: 2.725, purity: 0.75, sat: 0.86, satHigh: 1.158, satShadow: 0.958, density: 0.241, skin: 0.7, black: [0.03, 0.05, 0.09], white: [0.954, 0.95, 0.969], shadowTint: [275, 0.014], midTint: [320, 0.007], hues: { r: [-1.525, 0.932, -0.012], o: [4.31, 1.225, -0.05], y: [-3.605, 0.923, -0.006], g: [1.297, 1.023, 0], c: [0.873, 1.031, 0.005], b: [0.355, 0.545, 0.04] } },
+    grain: { amount: 0.26, size: 1.05, color: 0.5, response: [1.1, 1, 0.4] }, optics: { vignette: 0.16, soft: 0.1, softEdge: 0.2, radius: 0.0012 }, fx: { halation: 0.16, bloom: 0.2, diffuse: 0.06 },
+    aspect: '2:3', body: { shape: 'slr', shell: '#222326', grip: '#141416', accent: '#7d6bd6' }, suits: { light: 0.55, contrast: 0.45, color: 0.4, warmth: 0.1 },
   },
   {
     id: 'stage500', name: 'Stage 500', family: 'cinema', inspired: 'Kodak Vision3 500T',

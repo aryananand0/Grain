@@ -1,4 +1,5 @@
 import type { CameraProfile } from '../engine/types'
+import { CITRUS } from './color-negative'
 
 /** Pocket and studio cameras calibrated on measured colour: the same subject before and after, or known subjects such as cloud, sky and asphalt. */
 export const POCKET: CameraProfile[] = [
@@ -70,5 +71,27 @@ export const POCKET: CameraProfile[] = [
     color: { ev: -0.9, contrast: [1.183, 1.039, 1.271], shift: [-0.029, 0, 0.242], toe: 1.246, shoulder: 2.746, purity: 0.75, sat: 1.26, satHigh: 0.997, satShadow: 1.072, density: 0.695, skin: 0.7, black: [0.064, 0.068, 0.073], white: [0.995, 0.981, 0.8], shadowTint: [50, 0.002], midTint: [266, 0.004], highTint: [224, 0.005], hues: { r: [3.9, 0.76, 0.04], o: [-1, 0.99, 0.017], y: [0, 0.97, 0], g: [1.1, 0.87, 0.005], b: [-5.3, 1.35, -0.05], p: [-0.3, 1.1, -0.004] } },
     grain: { amount: 0.44, size: 1.3, color: 0.6, response: [1.1, 1, 0.5] }, optics: { vignette: 0.5, softEdge: 0.7, ca: 0.5, distort: 0.1, radius: 0.002 }, fx: { halation: 0.16, bloom: 0.12, leak: 0.6, leakOdds: 0.2 },
     frame: 'sprockets', aspect: '5:2', body: { shape: 'toy', shell: '#2d6f78', grip: '#1b1b1d', accent: '#f0b43c' }, suits: { light: 0.65, contrast: 0.55, color: 0.5, warmth: -0.2 },
+  },
+  {
+    id: 'vesna80', name: 'Vesna 80', family: 'slide', inspired: 'medium-format cameras with an 80 mm portrait lens', finds: 'kv80 kiev 80 c400',
+    note: 'The gentle sister of Vesna 88. The same cool air with soft contrast, open aqua shadows and powder-blue skies.',
+    films: [
+      { id: 'volga', name: 'Volga 160', note: 'The house film. Cool, soft and quiet.', can: ['#5fa7ad', '#e9e2d0'], color: { ev: 0.28, contrast: [0.85, 0.88, 0.88], shift: [-0.2, 0.02, 0.08], toe: 1.5, shoulder: 1.7, sat: 0.92, satHigh: 0.9, density: 0.26, skin: 0.7, black: [0.04, 0.078, 0.096], white: [0.95, 0.985, 0.988], hues: { r: [0, 0.96, 0.015], o: [2, 1.02, 0.01], y: [-2, 0.92, 0], g: [12, 0.78, 0.01], c: [-5, 1.12, 0], b: [-9, 0.9, -0.015] }, shadowTint: [205, 0.018], midTint: [208, 0.011], highTint: [60, 0.004] } },
+      CITRUS,
+    ],
+    color: { ev: 0.28, contrast: [0.85, 0.88, 0.88], shift: [-0.2, 0.02, 0.08], toe: 1.5, shoulder: 1.7, sat: 0.92, satHigh: 0.9, density: 0.26, skin: 0.7, black: [0.04, 0.078, 0.096], white: [0.95, 0.985, 0.988], hues: { r: [0, 0.96, 0.015], o: [2, 1.02, 0.01], y: [-2, 0.92, 0], g: [12, 0.78, 0.01], c: [-5, 1.12, 0], b: [-9, 0.9, -0.015] }, shadowTint: [205, 0.018], midTint: [208, 0.011], highTint: [60, 0.004] },
+    grain: { amount: 0.14, size: 0.8, color: 0.5, response: [1.1, 1, 0.5] }, optics: { vignette: 0.16, softEdge: 0.35, radius: 0.0014 }, fx: { halation: 0.12, bloom: 0.2, diffuse: 0.06 },
+    frame: 'roll', aspect: '3:4', body: { shape: 'medium', shell: '#7d8f86', grip: '#23211f', accent: '#e4ddcb' }, suits: { light: 0.55, contrast: 0.45, color: 0.4, warmth: -0.3 },
+  },
+  {
+    id: 'ribbon35', name: 'Ribbon 35', family: 'experimental', inspired: 'wide-gate panoramas exposed over the sprocket holes', finds: 'srx 135 sr c400 panorama',
+    note: 'The refined panorama. The strip still runs over the holes, with a sharper lens, truer colour and calmer corners.',
+    films: [
+      { id: 'traverse', name: 'Traverse 200', note: 'The house film. Rich and true, with deep blue skies.', can: ['#c8472f', '#1f2a44'], color: { ev: -0.12, contrast: [1.12, 1.06, 1.08], shift: [0, 0, 0.06], toe: 1.6, shoulder: 2, sat: 1.06, satHigh: 0.95, density: 0.38, skin: 0.7, black: [0.034, 0.04, 0.052], white: [0.99, 0.98, 0.925], hues: { r: [2, 1.02, 0.01], o: [0, 1.06, 0.01], y: [-2, 1, 0], g: [2, 0.86, 0], c: [-3, 1.06, 0], b: [-4, 1.08, -0.03] }, shadowTint: [230, 0.01], highTint: [75, 0.01] } },
+      CITRUS,
+    ],
+    color: { ev: -0.12, contrast: [1.12, 1.06, 1.08], shift: [0, 0, 0.06], toe: 1.6, shoulder: 2, sat: 1.06, satHigh: 0.95, density: 0.38, skin: 0.7, black: [0.034, 0.04, 0.052], white: [0.99, 0.98, 0.925], hues: { r: [2, 1.02, 0.01], o: [0, 1.06, 0.01], y: [-2, 1, 0], g: [2, 0.86, 0], c: [-3, 1.06, 0], b: [-4, 1.08, -0.03] }, shadowTint: [230, 0.01], highTint: [75, 0.01] },
+    grain: { amount: 0.26, size: 1, color: 0.55, response: [1.1, 1, 0.5] }, optics: { vignette: 0.24, softEdge: 0.3, ca: 0.15, radius: 0.0013 }, fx: { halation: 0.12, bloom: 0.08, leak: 0.5, leakOdds: 0.08 },
+    frame: 'sprockets', aspect: '5:2', body: { shape: 'toy', shell: '#26282c', grip: '#111214', accent: '#d8543a' }, suits: { light: 0.6, contrast: 0.55, color: 0.55, warmth: 0 },
   },
 ]

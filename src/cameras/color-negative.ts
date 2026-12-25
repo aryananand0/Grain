@@ -1,6 +1,11 @@
-import type { CameraProfile, ColorModel } from '../engine/types'
+import type { CameraProfile, ColorModel, Film } from '../engine/types'
 
 const EMBER: ColorModel = { ev: -0.588, contrast: [1.524, 1.67, 1.413], shift: [-0.038, 0, 0.088], toe: 1.877, shoulder: 3.12, purity: 0.75, sat: 0.981, satHigh: 0.983, satShadow: 0.954, density: 0.265, skin: 0.7, black: [0.179, 0.151, 0.072], white: [0.999, 0.977, 1], midTint: [237, 0.002], hues: { r: [-2.5, 1.12, -0.007], o: [-3, 0.99, -0.013], y: [2.3, 0.85, 0.009], c: [-0.2, 0.94, -0.002], b: [-1, 0.98, 0.001], p: [-1.8, 0.97, 0.003], m: [-0.5, 1.03, 0.001] } }
+
+/** One consumer film that fits several of the newer cameras. */
+export const CITRUS: Film = { id: 'citrus400', name: 'Citrus 400', note: 'Everyday 400 for sunshine. Lemon yellows, fresh greens and a pale, clean sky.', can: ['#f0c419', '#3f9b57'],
+  color: { ev: 0.16, contrast: [1.06, 1.1, 0.98], shift: [0.04, 0.03, -0.04], toe: 1.7, shoulder: 1.8, sat: 1.12, satHigh: 0.96, density: 0.16, skin: 0.7, black: [0.034, 0.042, 0.034], white: [0.995, 0.985, 0.96],
+    hues: { r: [4, 1.06, 0.01], o: [4, 1.04, 0.01], y: [6, 1.14, 0.015], g: [6, 1.06, 0.02], c: [-4, 0.96, 0.01], b: [-6, 0.84, 0.02] }, midTint: [90, 0.003] } }
 
 export const NEGATIVE: CameraProfile[] = [
   {
@@ -110,8 +115,12 @@ export const NEGATIVE: CameraProfile[] = [
     stamp: 'led-mdy', body: { shape: 'disposable', shell: '#e3b12f', grip: '#c6352b', accent: '#26476f' }, suits: { light: 0.6, contrast: 0.5, color: 0.55, warmth: 0.3 },
   },
   {
-    id: 'festa27', name: 'Festa 27', family: 'disposable', inspired: 'Fujifilm QuickSnap single-use camera', finds: 'disposable camera quicksnap fqs fuji',
+    id: 'festa27', name: 'Festa 27', family: 'disposable', inspired: 'Fujifilm QuickSnap single-use camera', finds: 'disposable camera quicksnap fqs r fqs fuji',
     note: 'The other disposable, the crisp one. Emerald greens, hot reds, azure skies and creamy whites with a blush.',
+    films: [
+      { id: 'festa400', name: 'Festa 400', note: 'The house roll. Crisp and cool, with emerald greens.', can: ['#1f7a4d', '#f3efe4'], color: { ev: -0.117, contrast: [1.155, 1.154, 1.126], shift: [-0.024, 0, -0.021], toe: 1.658, shoulder: 2.47, purity: 0.75, sat: 1.141, satHigh: 1.099, satShadow: 0.97, density: 0.156, skin: 0.7, black: [0.027, 0.035, 0.037], white: [0.98, 0.97, 0.971], highTint: [313, 0.004], hues: { r: [-0.4, 0.95, 0.005], o: [-2.6, 1.05, -0.03], y: [-0.1, 1.05, 0.04], g: [8.1, 1, -0.008], c: [-1.6, 0.99, -0.001], b: [1.6, 1.11, -0.018], p: [-0.6, 1, 0] } } },
+      { id: 'matsuri400', name: 'Matsuri 400', note: 'Warmer and harder. Butter-yellow light, deep teal skies, blacks with a hint of green.', can: ['#e8b730', '#1f7a4d'], color: { ev: -0.422, contrast: [1.296, 1.288, 1.376], shift: [0.214, 0, -0.055], toe: 1.353, shoulder: 3.645, purity: 0.75, sat: 1.01, satHigh: 1.106, satShadow: 1.051, density: 0.166, skin: 0.7, black: [0.007, 0.045, 0.042], white: [0.995, 1, 0.989], midTint: [331.919, 0.002], hues: { r: [-0.503, 1.047, 0.015], o: [2.521, 1.028, -0.024], y: [5.366, 1.006, 0.038], g: [5.263, 0.968, 0.004], c: [-1.482, 0.971, 0], b: [-4.024, 0.907, -0.01], p: [0.379, 1.044, 0.003], m: [-1.323, 1.059, -0.001] } } },
+    ],
     color: { ev: -0.117, contrast: [1.155, 1.154, 1.126], shift: [-0.024, 0, -0.021], toe: 1.658, shoulder: 2.47, purity: 0.75, sat: 1.141, satHigh: 1.099, satShadow: 0.97, density: 0.156, skin: 0.7, black: [0.027, 0.035, 0.037], white: [0.98, 0.97, 0.971], highTint: [313, 0.004], hues: { r: [-0.4, 0.95, 0.005], o: [-2.6, 1.05, -0.03], y: [-0.1, 1.05, 0.04], g: [8.1, 1, -0.008], c: [-1.6, 0.99, -0.001], b: [1.6, 1.11, -0.018], p: [-0.6, 1, 0] } },
     grain: { amount: 0.36, size: 1.1, color: 0.6, response: [1.35, 1, 0.5] }, optics: { vignette: 0.16, softEdge: 0.35, ca: 0.45, distort: 0.05, sharp: 0.12, radius: 0.0012 }, fx: { halation: 0.1, bloom: 0.08, leak: 0.5, leakOdds: 0.05 },
     stamp: 'led-mdy', body: { shape: 'disposable', shell: '#1f7a4d', grip: '#f3efe4', accent: '#d8392f' }, suits: { light: 0.68, contrast: 0.55, color: 0.6, warmth: 0 },

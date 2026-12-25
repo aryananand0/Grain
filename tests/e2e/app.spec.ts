@@ -45,7 +45,7 @@ test('the collection opens on the best cameras and keeps the rest behind More', 
   const tiles = page.locator('.tile')
   await expect(tiles).toHaveCount(14)
   await page.getByRole('button', { name: 'More cameras' }).click()
-  await expect(tiles).toHaveCount(91)
+  await expect(tiles).toHaveCount(95)
   // one fetched from the full list joins the row beside the shutter, and stays when another is picked
   await page.getByRole('button', { name: /^Karaoke/ }).click()
   await page.getByRole('button', { name: 'Load this camera' }).click()
@@ -58,7 +58,7 @@ test('the collection opens on the best cameras and keeps the rest behind More', 
 
 test('every camera has a portrait, and a made one is painted in its own colours', async ({ page }) => {
   await nav(page, 'Collection')
-  await expect(page.locator('.tile')).toHaveCount(91)
+  await expect(page.locator('.tile')).toHaveCount(95)
   await page.getByRole('button', { name: 'Make a camera' }).click()
   const sheet = page.getByRole('dialog', { name: 'Make a camera' })
   await sheet.getByLabel('Shell colour').fill('#1f7a3a')
@@ -271,4 +271,18 @@ test('controls have names and are large enough to touch', async ({ page }) => {
     }), s))
   }
   expect(bad).toEqual([])
+})
+
+test('five films fit in one row without touching, and the chosen one is in view', async ({ page }) => {
+  await nav(page, 'Collection')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await page.getByRole('searchbox').fill('Feature 35')
+  await page.locator('.tile').first().click()
+  const row = page.getByRole('radiogroup', { name: 'Film' }), films = row.getByRole('radio')
+  await expect(films).toHaveCount(5)
+  const boxes = await films.evaluateAll((l) => l.map((b) => ({ left: b.getBoundingClientRect().left, right: b.querySelector('span')!.getBoundingClientRect().right })))
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].left).toBeGreaterThan(boxes[i - 1].right)
+  await films.last().click()
+  await expect(films.last()).toHaveAttribute('aria-checked', 'true')
+  await expect(films.last()).toBeInViewport({ ratio: 0.99 })
 })

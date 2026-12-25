@@ -48,5 +48,6 @@ it('Dazz users find what they are used to', () => {
   const find = (w: string) => LIBRARY.filter((c) => c.finds?.includes(w)).map((c) => c.id)
   expect(find('d exp')).toEqual(['overdue400'])
   expect(find('fqs')).toEqual(['festa27'])
+  for (const [w, id] of Object.entries({ 'fqs r': 'festa27', ofm: 'feature35', paf: 'peel100', kv80: 'vesna80', srx: 'ribbon35', dam: 'cine709', fxn2: 'pocket5', 'fx3-3': 'pico' })) expect(find(w), w).toContain(id)
   expect(find('disposable camera')).toEqual(expect.arrayContaining(['weekender', 'festa27', 'dash24']))
 })

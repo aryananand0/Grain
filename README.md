@@ -2,7 +2,7 @@
 
 # Grain
 
-Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 81 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
+Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 85 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
 
 There is no account, no server and no purchase. Every picture and video is processed on the phone and stays there.
 
@@ -30,7 +30,7 @@ Photo, video, double exposure, half frame, four-picture action, photo booth, 3D 
 
 ### Choose or build a camera
 
-The best cameras come first, disposables among them, and More opens all 91. Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
+The best cameras come first, disposables among them, and More opens all 95. Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
 
 <table>
   <tr>
@@ -59,9 +59,9 @@ Swap the camera, light, effects, lens, frame or crop at any time. You can also t
 Coming from Dazz Cam? Search for the camera you know, such as D Exp or FQS. [How each one compares](docs/feature-parity.md)
 
 <details>
-<summary>All 91 cameras and recipes</summary>
+<summary>All 95 cameras and recipes</summary>
 <br>
-<img src="docs/images/cameras.jpg" alt="Portraits of all 91 cameras and recipes with their names">
+<img src="docs/images/cameras.jpg" alt="Portraits of all 95 cameras and recipes with their names">
 </details>
 
 The camera portraits are original 3D models, built and rendered by code in [`scripts/art`](scripts/art).

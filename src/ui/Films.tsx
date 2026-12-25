@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react'
 import { asSetUp, useSettings } from '../state/settings'
 import { leakOdds } from '../engine/recipe'
 import type { CameraProfile, Film } from '../engine/types'
@@ -16,11 +17,17 @@ const Can = ({ film }: { film: Film }) => (
 
 /** Which film is in the camera. Nothing to choose for cameras that only take one. */
 export function FilmPicker({ camera, value, onPick }: { camera: CameraProfile; value?: string; onPick: (id: string) => void }) {
-  if (!camera.films) return null
-  const on = camera.films.find((f) => f.id === value) ?? camera.films[0]
+  const row = useRef<HTMLDivElement>(null)
+  const on = camera.films?.find((f) => f.id === value) ?? camera.films?.[0]
+  // With more films than fit, the one in use is brought into the middle of the row.
+  useLayoutEffect(() => {
+    const r = row.current, b = r?.querySelector<HTMLElement>('[aria-checked=true]')
+    if (r && b) r.scrollLeft += b.getBoundingClientRect().left + b.offsetWidth / 2 - r.getBoundingClientRect().left - r.clientWidth / 2
+  }, [camera.id, on?.id])
+  if (!camera.films || !on) return null
   return (
     <div className="films">
-      <div role="radiogroup" aria-label="Film">
+      <div ref={row} role="radiogroup" aria-label="Film">
         {camera.films.map((f) => <button key={f.id} role="radio" aria-checked={f === on} onClick={() => onPick(f.id)}><Can film={f} /><span>{f.name}</span></button>)}
       </div>
       <p className="small dim">{on.note}</p>
