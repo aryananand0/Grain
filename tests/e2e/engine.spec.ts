@@ -49,6 +49,36 @@ test('every camera matches its reference on daylight, portrait and night', async
   expect(off).toEqual([])
 })
 
+test('no two cameras give nearly the same picture', async ({ page }) => {
+  test.setTimeout(90_000)
+  // Average colour difference (CIE Lab) between finished pictures. Below about 2 is hard to see; 5 is plain side by side.
+  const close = await run(page, async (L) => {
+    const lin = (v: number) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+    const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116)
+    const looks: number[][] = L.LIBRARY.map(() => [])
+    for (const n of ['garden', 'portrait', 'lake', 'street', 'night', 'picnic']) {
+      const p = await L.pic(n)
+      L.LIBRARY.forEach((c: any, i: number) => {
+        const g = L.grid(L.developNow(p, L.newRecipe({ camera: c.id, seed: 7 }), { maxSide: 480 }), 12, 15)
+        for (let k = 0; k < g.length; k += 3) {
+          const [r, gr, b] = [lin(g[k]), lin(g[k + 1]), lin(g[k + 2])]
+          const x = f((0.4124 * r + 0.3576 * gr + 0.1805 * b) / 0.95047), y = f(0.2126 * r + 0.7152 * gr + 0.0722 * b), z = f((0.0193 * r + 0.1192 * gr + 0.9505 * b) / 1.08883)
+          looks[i].push(116 * y - 16, 500 * (x - y), 200 * (y - z))
+        }
+      })
+    }
+    const pairs: string[] = []
+    for (let i = 0; i < looks.length; i++) for (let j = 0; j < i; j++) {
+      let s = 0
+      for (let k = 0; k < looks[i].length; k += 3) s += Math.hypot(looks[i][k] - looks[j][k], looks[i][k + 1] - looks[j][k + 1], looks[i][k + 2] - looks[j][k + 2])
+      const d = s / (looks[i].length / 3)
+      if (!(d >= 5)) pairs.push(`${L.LIBRARY[i].name} / ${L.LIBRARY[j].name}: ${d.toFixed(1)}`)
+    }
+    return pairs
+  })
+  expect(close).toEqual([])
+})
+
 test('the same seed gives the same picture, another seed does not', async ({ page }) => {
   const r = await run(page, async (L) => {
     const p = await L.pic('diner')

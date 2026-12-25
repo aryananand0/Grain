@@ -4,8 +4,8 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'porto160', name: 'Porto 160', family: '35mm', inspired: 'Kodak Portra 160',
     note: 'Fine-grained portrait film. Soft contrast, quiet colour and skin that never turns orange.',
-    color: { ev: 0.12, contrast: [0.9, 0.9, 0.86], shift: [0.05, 0, -0.06], toe: 1.5, shoulder: 1.5, sat: 0.96, satHigh: 0.86, density: 0.12, black: [0.045, 0.042, 0.045], white: [0.99, 0.98, 0.955],
-      hues: { r: [4, 0.94, 0.01], o: [2, 0.95, 0.015], g: [-8, 0.8, 0], c: [-4, 0.92, 0], b: [-4, 0.92, 0.01] }, highTint: [75, 0.008], shadowTint: [230, 0.004] },
+    color: { ev: 0.3, contrast: [0.84, 0.84, 0.82], shift: [0.05, 0, -0.06], toe: 1.5, shoulder: 1.5, sat: 0.88, satHigh: 0.86, density: 0.12, black: [0.07, 0.062, 0.066], white: [0.99, 0.98, 0.955],
+      hues: { r: [4, 0.94, 0.01], o: [2, 0.95, 0.015], g: [-8, 0.8, 0], c: [-4, 0.92, 0], b: [-4, 0.92, 0.01] }, highTint: [40, 0.012], shadowTint: [230, 0.004] },
     grain: { amount: 0.16, size: 0.8, color: 0.55, response: [0.9, 1, 0.4] }, optics: { vignette: 0.08 }, fx: { halation: 0.08, bloom: 0.08 },
     body: { shape: 'slr', shell: '#b9b5ac', grip: '#24211f', accent: '#d9b48a' }, suits: { light: 0.7, contrast: 0.35, color: 0.35, warmth: 0.1 },
   },
@@ -44,8 +44,8 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'vermil100', name: 'Vermil 100', family: '35mm', inspired: 'Kodak Ektar 100',
     note: 'Almost no grain and a lot of colour. Deep reds and blues for landscapes, architecture and cars.',
-    color: { ev: -0.04, contrast: [1.17, 1.15, 1.15], shift: [0.06, -0.02, 0.05], toe: 1.8, shoulder: 2, sat: 1.24, satHigh: 0.96, density: 0.34, black: [0.015, 0.018, 0.028], white: [1, 0.995, 0.98],
-      hues: { r: [-2, 1.2, -0.015], o: [-6, 1.1, 0], y: [2, 1.05, 0], g: [2, 1.05, -0.02], c: [10, 1.12, -0.01], b: [2, 1.22, -0.02] }, shadowTint: [245, 0.009] },
+    color: { ev: -0.04, contrast: [1.17, 1.15, 1.15], shift: [0.06, -0.02, 0.05], toe: 1.8, shoulder: 2, purity: 0.86, sat: 1.24, satHigh: 0.96, density: 0.34, black: [0.015, 0.018, 0.028], white: [1, 0.995, 0.98],
+      hues: { r: [2, 1.18, -0.01], o: [3, 1, 0.01], y: [2, 1.05, 0], g: [2, 1.05, -0.02], c: [10, 1.12, -0.01], b: [2, 1.22, -0.02] }, shadowTint: [245, 0.009] },
     grain: { amount: 0.1, size: 0.65, color: 0.5, response: [0.8, 1, 0.4] }, optics: { vignette: 0.08, sharp: 0.1 }, fx: { halation: 0.06, bloom: 0.04 },
     body: { shape: 'slr', shell: '#8f2d24', grip: '#1a1817', accent: '#d8d2c6' }, suits: { light: 0.7, contrast: 0.55, color: 0.8, warmth: 0 },
   },
@@ -60,9 +60,9 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'verdant400', name: 'Verdant 400', family: '35mm', inspired: 'Fujifilm Superia X-TRA 400',
     note: 'Cool Japanese consumer film. Emerald greens, green-tinted shadows, magenta kept for the highlights.',
-    color: { ev: 0.06, contrast: [1.08, 1.12, 1.08], shift: [-0.06, 0.1, 0.02], toe: 1.7, shoulder: 1.7, sat: 1.12, satHigh: 0.93, density: 0.24, black: [0.025, 0.048, 0.045], white: [0.995, 0.975, 0.98],
+    color: { ev: 0.06, contrast: [1.08, 1.12, 1.08], shift: [-0.06, 0.1, 0.02], toe: 1.7, shoulder: 1.7, sat: 1.12, satHigh: 0.93, density: 0.24, black: [0.024, 0.06, 0.05], white: [0.995, 0.975, 0.98],
       mix: [0.96, 0.04, 0, -0.03, 1.05, -0.02, 0, 0.04, 0.96],
-      hues: { r: [-6, 1.1, 0], o: [-4, 0.95, 0.01], y: [8, 1.0, 0], g: [8, 1.2, -0.005], c: [-6, 1.05, 0], b: [-6, 0.95, 0] }, shadowTint: [165, 0.016], highTint: [340, 0.009] },
+      hues: { r: [-6, 1.1, 0], o: [-4, 0.95, 0.01], y: [8, 1.0, 0], g: [10, 1.32, -0.01], c: [-6, 1.05, 0], b: [-6, 0.95, 0] }, shadowTint: [160, 0.032], highTint: [340, 0.014] },
     grain: { amount: 0.36, size: 1.15, color: 0.7, response: [1.05, 1, 0.45] }, optics: { vignette: 0.12 }, fx: { halation: 0.1, bloom: 0.08 },
     body: { shape: 'compact', shell: '#2f5a45', grip: '#17201b', accent: '#d9d5c9' }, suits: { light: 0.55, contrast: 0.5, color: 0.55, warmth: -0.2 },
   },
@@ -77,7 +77,7 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'candid100', name: 'Candid 100', family: '35mm', inspired: 'Fujifilm Reala 100',
     note: 'The honest one. Close to what you saw, with film shoulders and slightly cool greys.',
-    color: { ev: 0.04, contrast: [1.02, 1.03, 1.03], shift: [-0.02, 0.02, 0.03], toe: 1.8, shoulder: 1.6, sat: 1.02, satHigh: 0.93, density: 0.2, black: [0.022, 0.026, 0.03], white: [0.995, 0.995, 0.985],
+    color: { ev: 0.04, contrast: [0.94, 0.95, 0.95], shift: [-0.02, 0.02, 0.03], toe: 1.8, shoulder: 1.6, sat: 0.92, satHigh: 0.93, density: 0.2, black: [0.022, 0.026, 0.03], white: [0.995, 0.995, 0.985],
       hues: { r: [-2, 1.02, 0], g: [4, 0.98, 0], b: [-2, 0.98, 0] }, shadowTint: [205, 0.005] },
     grain: { amount: 0.14, size: 0.8, color: 0.55, response: [0.9, 1, 0.4] }, optics: { vignette: 0.07 }, fx: { halation: 0.06, bloom: 0.06 },
     body: { shape: 'rangefinder', shell: '#c7c3ba', grip: '#1e1c1b', accent: '#577a8c' }, suits: { light: 0.6, contrast: 0.5, color: 0.5, warmth: 0 },
@@ -85,8 +85,8 @@ export const NEGATIVE: CameraProfile[] = [
   {
     id: 'adler200', name: 'Adler 200', family: '35mm', inspired: 'Agfa Vista 200',
     note: 'German reds. Contrasty and warm, with orange-leaning skin and dense teal skies.',
-    color: { ev: 0.02, contrast: [1.18, 1.1, 1.02], shift: [0.07, -0.02, -0.03], toe: 2, shoulder: 1.7, sat: 1.2, satHigh: 0.93, density: 0.34, black: [0.04, 0.03, 0.035], white: [1, 0.975, 0.925],
-      hues: { r: [-3, 1.32, 0], o: [-8, 1.12, 0], y: [-8, 1.0, 0], g: [-6, 0.86, -0.015], c: [-14, 1.05, -0.01], b: [-20, 1.02, -0.01] }, highTint: [80, 0.008], shadowTint: [25, 0.007] },
+    color: { ev: 0.14, contrast: [1.12, 1.02, 0.94], shift: [0.07, -0.02, -0.03], toe: 2, shoulder: 1.7, purity: 0.84, sat: 1.2, satHigh: 0.93, density: 0.34, black: [0.04, 0.03, 0.035], white: [1, 0.975, 0.925],
+      hues: { r: [0, 1.26, 0.005], o: [2, 1.04, 0.01], y: [-8, 1.0, 0], g: [-6, 0.86, -0.015], c: [-14, 1.05, -0.01], b: [-32, 1.05, 0] }, highTint: [72, 0.02], shadowTint: [25, 0.007] },
     grain: { amount: 0.32, size: 1.1, color: 0.7, response: [1, 1, 0.5] }, optics: { vignette: 0.16 }, fx: { halation: 0.16, bloom: 0.08 },
     body: { shape: 'rangefinder', shell: '#a9a59c', grip: '#7a2c22', accent: '#e0632f' }, suits: { light: 0.62, contrast: 0.6, color: 0.6, warmth: 0.3 },
   },

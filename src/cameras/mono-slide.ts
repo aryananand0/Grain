@@ -4,14 +4,14 @@ export const MONO: CameraProfile[] = [
   {
     id: 'press400', name: 'Press 400', family: 'mono', inspired: 'Kodak Tri-X 400',
     note: 'The reportage standard. Punchy mid-tones, deep blacks and tight, gritty grain.',
-    color: { mono: [0.34, 0.46, 0.2], ev: 0.02, contrast: 1.28, toe: 2.0, shoulder: 1.5, black: [0.02, 0.02, 0.019], white: [0.985, 0.98, 0.965] },
+    color: { mono: [0.42, 0.42, 0.16], ev: 0.16, contrast: 1.36, toe: 1.7, shoulder: 1.5, black: [0.012, 0.012, 0.012], white: [0.985, 0.98, 0.965] },
     grain: { amount: 0.55, size: 1.15, color: 0, response: [0.75, 1.1, 0.6] }, optics: { vignette: 0.14, sharp: 0.12 }, fx: { halation: 0.16, bloom: 0.08 },
     body: { shape: 'rangefinder', shell: '#1b1a19', grip: '#0f0e0e', accent: '#c9c4b8' }, suits: { light: 0.45, contrast: 0.65, color: 0.15, warmth: 0 },
   },
   {
     id: 'parade5', name: 'Parade 5', family: 'mono', inspired: 'Ilford HP5 Plus',
     note: 'Forgiving greys. Lower contrast than Press 400, open shadows and a softer, rounder grain.',
-    color: { mono: [0.3, 0.52, 0.18], ev: 0.12, contrast: 0.98, toe: 1.45, shoulder: 1.45, black: [0.055, 0.055, 0.057], white: [0.98, 0.98, 0.975] },
+    color: { mono: [0.3, 0.52, 0.18], ev: 0.16, contrast: 0.82, toe: 1.45, shoulder: 1.45, black: [0.085, 0.085, 0.087], white: [0.98, 0.98, 0.975] },
     grain: { amount: 0.46, size: 1.4, color: 0, response: [0.9, 1, 0.55] }, optics: { vignette: 0.1 }, fx: { halation: 0.1, bloom: 0.08 },
     body: { shape: 'slr', shell: '#a8a59e', grip: '#1b1a1a', accent: '#5a7d55' }, suits: { light: 0.5, contrast: 0.45, color: 0.2, warmth: 0 },
   },
@@ -25,7 +25,7 @@ export const MONO: CameraProfile[] = [
   {
     id: 'acre100', name: 'Acre 100', family: 'mono', inspired: 'Fujifilm Neopan Acros 100',
     note: 'Smooth as stone. Reduced red response keeps lips and brick dark; tonality is long and clean.',
-    color: { mono: [0.2, 0.55, 0.25], ev: 0.02, contrast: 1.12, toe: 1.8, shoulder: 1.7, black: [0.016, 0.017, 0.02], white: [0.985, 0.988, 0.99] },
+    color: { mono: [0.12, 0.58, 0.3], ev: 0.16, contrast: 1.12, toe: 1.6, shoulder: 1.7, black: [0.016, 0.017, 0.02], white: [0.975, 0.985, 0.995], shadowTint: [235, 0.016], midTint: [230, 0.01] },
     grain: { amount: 0.12, size: 0.7, color: 0, response: [0.8, 1, 0.5] }, optics: { vignette: 0.08, sharp: 0.25 }, fx: { bloom: 0.04 },
     body: { shape: 'medium', shell: '#2c2d2f', grip: '#141415', accent: '#b9bec4' }, suits: { light: 0.65, contrast: 0.5, color: 0.4, warmth: 0 },
   },
@@ -46,7 +46,7 @@ export const MONO: CameraProfile[] = [
   {
     id: 'selene', name: 'Selene', family: 'mono', inspired: 'selenium-toned fibre prints',
     note: 'A darkroom finish. Aubergine shadows, neutral lights and a silky, exhibition-grade scale.',
-    color: { mono: [0.32, 0.5, 0.18], ev: 0.06, contrast: 1.1, toe: 1.7, shoulder: 1.5, black: [0.042, 0.034, 0.045], white: [0.985, 0.975, 0.955], shadowTint: [330, 0.022], midTint: [345, 0.008], highTint: [85, 0.006] },
+    color: { mono: [0.32, 0.5, 0.18], ev: 0.06, contrast: 1.1, toe: 1.7, shoulder: 1.5, black: [0.042, 0.034, 0.045], white: [0.985, 0.975, 0.955], shadowTint: [330, 0.04], midTint: [340, 0.02], highTint: [75, 0.008] },
     grain: { amount: 0.24, size: 0.95, color: 0, response: [0.8, 1, 0.5] }, optics: { vignette: 0.16 }, fx: { bloom: 0.1, halation: 0.08 },
     body: { shape: 'tlr', shell: '#26232a', grip: '#151317', accent: '#a48aa6' }, suits: { light: 0.5, contrast: 0.5, color: 0.25, warmth: 0 },
   },
@@ -56,8 +56,8 @@ export const SLIDE: CameraProfile[] = [
   {
     id: 'velour50', name: 'Velour 50', family: 'slide', inspired: 'Fujifilm Velvia 50',
     note: 'Landscape slide film turned up past real. Violet-leaning blues, glowing greens, unforgiving contrast.',
-    color: { ev: -0.12, contrast: [1.44, 1.42, 1.4], shift: [0.05, 0, 0.05], toe: 2.4, shoulder: 2.5, sat: 1.52, satHigh: 1.0, density: 0.42, black: [0.008, 0.008, 0.018], white: [1, 1, 0.995],
-      hues: { r: [-6, 1.2, -0.01], o: [-4, 1.08, 0], y: [4, 1.14, 0.01], g: [4, 1.3, 0], c: [12, 1.1, -0.01], b: [10, 1.24, -0.02], p: [6, 1.2, 0] }, shadowTint: [280, 0.01] },
+    color: { ev: -0.12, contrast: [1.44, 1.42, 1.4], shift: [0.05, 0, 0.05], toe: 2.4, shoulder: 2.5, purity: 0.92, sat: 1.52, satHigh: 1.0, density: 0.42, black: [0.008, 0.008, 0.018], white: [1, 1, 0.995],
+      hues: { r: [4, 1.22, -0.01], o: [6, 0.98, 0.015], y: [4, 1.14, 0.01], g: [4, 1.3, 0], c: [12, 1.1, -0.01], b: [10, 1.24, -0.02], p: [6, 1.2, 0] }, shadowTint: [280, 0.01] },
     grain: { amount: 0.07, size: 0.6, color: 0.5, response: [1, 0.8, 0.3] }, optics: { vignette: 0.1, sharp: 0.16 }, fx: { bloom: 0.03 },
     body: { shape: 'medium', shell: '#1e1c1b', grip: '#2f6040', accent: '#b43f7f' }, suits: { light: 0.62, contrast: 0.4, color: 0.8, warmth: 0 },
   },
@@ -72,9 +72,9 @@ export const SLIDE: CameraProfile[] = [
   {
     id: 'kodiak64', name: 'Cardinal 64', family: 'slide', inspired: 'Kodachrome 64',
     note: 'Mid-century magazine colour. Brick reds, dense shadows, slightly dry greens and cyan skies.',
-    color: { ev: -0.08, contrast: [1.32, 1.24, 1.2], shift: [0.1, -0.02, -0.04], toe: 2.2, shoulder: 1.9, sat: 1.08, satHigh: 0.95, density: 0.52, black: [0.022, 0.016, 0.016], white: [1, 0.975, 0.92],
+    color: { ev: 0, purity: 0.92, contrast: [1.24, 1.22, 1.2], shift: [0.04, 0, -0.03], toe: 2.2, shoulder: 1.9, sat: 1.08, satHigh: 0.95, density: 0.52, black: [0.022, 0.016, 0.016], white: [1, 0.975, 0.92],
       mix: [1.06, -0.05, -0.01, -0.03, 1.02, 0.01, -0.01, -0.04, 1.05],
-      hues: { r: [-4, 1.42, -0.02], o: [-6, 1.12, 0], y: [-10, 1.06, 0], g: [-16, 0.74, -0.02], c: [4, 1.02, -0.01], b: [-2, 1.16, -0.03] }, shadowTint: [20, 0.008], highTint: [78, 0.007] },
+      hues: { r: [-2, 1.3, -0.01], o: [4, 0.96, 0.01], y: [-10, 1.06, 0], g: [-16, 0.74, -0.02], c: [4, 1.02, -0.01], b: [-2, 1.16, -0.03] }, shadowTint: [20, 0.008], highTint: [78, 0.007] },
     grain: { amount: 0.12, size: 0.75, color: 0.4, response: [1, 1, 0.4] }, optics: { vignette: 0.14, sharp: 0.18 }, fx: { bloom: 0.04, halation: 0.06 },
     body: { shape: 'rangefinder', shell: '#bdb8ad', grip: '#3b2418', accent: '#c93327' }, suits: { light: 0.65, contrast: 0.55, color: 0.65, warmth: 0.2 },
   },
@@ -89,8 +89,8 @@ export const SLIDE: CameraProfile[] = [
   {
     id: 'sixbyseven', name: 'Six by Seven', family: 'slide', inspired: 'medium-format colour negative',
     note: 'The big negative. Barely any grain, liquid transitions and a calm, expensive palette.',
-    color: { ev: 0.16, contrast: [0.96, 0.94, 0.92], toe: 1.45, shoulder: 1.35, sat: 0.98, satHigh: 0.89, density: 0.3, black: [0.03, 0.032, 0.036], white: [0.995, 0.985, 0.965],
-      hues: { r: [4, 1.0, 0], o: [2, 1.02, 0.01], y: [-4, 0.92, 0], g: [-8, 0.78, -0.01], c: [2, 0.86, 0], b: [-4, 0.86, 0] }, shadowTint: [205, 0.007], highTint: [68, 0.008] },
+    color: { ev: -0.26, contrast: [1.02, 1.0, 0.94], toe: 1.45, shoulder: 1.35, sat: 0.84, satHigh: 0.89, density: 0.46, black: [0.03, 0.032, 0.036], white: [0.995, 0.985, 0.965],
+      hues: { r: [4, 1.0, 0], o: [2, 1.02, 0.01], y: [-4, 0.92, 0], g: [-18, 0.7, -0.015], c: [6, 0.7, 0], b: [-2, 0.7, -0.01] }, shadowTint: [130, 0.01], highTint: [72, 0.024] },
     grain: { amount: 0.09, size: 0.6, color: 0.5, response: [1, 1, 0.3] }, optics: { vignette: 0.12, sharp: 0.16, softEdge: 0.1 }, fx: { bloom: 0.1, halation: 0.05 },
     aspect: '6:7', body: { shape: 'medium', shell: '#232120', grip: '#4b2f20', accent: '#d6c3a0' }, suits: { light: 0.6, contrast: 0.4, color: 0.45, warmth: 0.1 },
   },
