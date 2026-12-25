@@ -106,7 +106,7 @@ export const NEGATIVE: CameraProfile[] = [
     color: { ev: 0.1, contrast: [1.24, 1.18, 1.14], shift: [0.05, 0, -0.03], toe: 2.1, shoulder: 1.75, purity: 0.8, sat: 1.1, satHigh: 0.9, density: 0.26, black: [0.086, 0.05, 0.018], white: [0.995, 0.98, 0.95],
       hues: { r: [6, 1.12, 0], o: [3, 1.06, 0.014], y: [-8, 1.1, 0], g: [-18, 0.86, -0.01], c: [14, 0.96, -0.015], b: [4, 1.36, -0.025] }, shadowTint: [60, 0.016], highTint: [78, 0.008] },
     grain: { amount: 0.48, size: 1.45, color: 0.7, response: [1.15, 1, 0.5] }, optics: { vignette: 0.32, soft: 0.1, softEdge: 0.6, ca: 0.35, distort: 0.06, radius: 0.0016 }, fx: { halation: 0.16, bloom: 0.12, leak: 0.03 },
-    stamp: 'led', body: { shape: 'disposable', shell: '#e3b12f', grip: '#c6352b', accent: '#26476f' }, suits: { light: 0.6, contrast: 0.5, color: 0.55, warmth: 0.3 },
+    stamp: 'led-mdy', body: { shape: 'disposable', shell: '#e3b12f', grip: '#c6352b', accent: '#26476f' }, suits: { light: 0.6, contrast: 0.5, color: 0.55, warmth: 0.3 },
   },
   {
     id: 'festa27', name: 'Festa 27', family: 'disposable', inspired: 'Fujifilm QuickSnap single-use camera',
@@ -114,7 +114,7 @@ export const NEGATIVE: CameraProfile[] = [
     color: { ev: 0.04, contrast: [1.3, 1.3, 1.26], shift: [0.03, 0.02, 0], toe: 2, shoulder: 2.1, purity: 0.84, sat: 1.18, satHigh: 0.92, density: 0.36, black: [0.034, 0.046, 0.05], white: [0.99, 0.975, 0.965],
       hues: { r: [-2, 1.12, 0], o: [2, 0.96, 0.012], y: [2, 1.06, 0.01], g: [8, 1.12, -0.02], c: [4, 1.14, -0.01], b: [-12, 1.2, -0.005] }, shadowTint: [178, 0.012], highTint: [355, 0.01] },
     grain: { amount: 0.46, size: 1.3, color: 0.65, response: [1.2, 1, 0.45] }, optics: { vignette: 0.32, softEdge: 0.5, ca: 0.32, distort: 0.05, radius: 0.0015 }, fx: { halation: 0.14, bloom: 0.1 },
-    stamp: 'led', body: { shape: 'disposable', shell: '#1f7a4d', grip: '#f3efe4', accent: '#d8392f' }, suits: { light: 0.68, contrast: 0.55, color: 0.6, warmth: 0 },
+    stamp: 'led-mdy', body: { shape: 'disposable', shell: '#1f7a4d', grip: '#f3efe4', accent: '#d8392f' }, suits: { light: 0.68, contrast: 0.55, color: 0.6, warmth: 0 },
   },
   {
     id: 'overdue400', name: 'Overdue 400', family: 'disposable', inspired: 'expired colour film in a pocket camera',
@@ -122,7 +122,7 @@ export const NEGATIVE: CameraProfile[] = [
     color: { ev: -0.1, contrast: [1.16, 1.12, 1.08], shift: [0.02, 0.02, -0.02], toe: 1.8, shoulder: 1.75, purity: 0.82, sat: 1.08, satHigh: 0.85, density: 0.26, black: [0.15, 0.2, 0.175], white: [0.875, 0.88, 0.835],
       hues: { r: [4, 1.15, 0], o: [-2, 1.34, 0.022], y: [2, 0.98, 0], g: [-8, 0.85, -0.01], c: [8, 1.08, -0.015], b: [0, 1.4, -0.02] }, shadowTint: [168, 0.013], highTint: [95, 0.008] },
     grain: { amount: 0.45, size: 1.4, color: 0.5, response: [1.2, 1.05, 0.5] }, optics: { vignette: 0.34, soft: 0.06, softEdge: 0.45, ca: 0.25, radius: 0.0015 }, fx: { halation: 0.12, bloom: 0.08, leak: 0.06, leakHue: 0.35 },
-    stamp: 'led', body: { shape: 'disposable', shell: '#7d8768', grip: '#2b3a33', accent: '#d2542f' }, suits: { light: 0.65, contrast: 0.6, color: 0.45, warmth: -0.1 },
+    stamp: 'led-mdy', body: { shape: 'disposable', shell: '#7d8768', grip: '#2b3a33', accent: '#d2542f' }, suits: { light: 0.65, contrast: 0.6, color: 0.45, warmth: -0.1 },
   },
   {
     id: 'afterdark', name: 'After Dark', family: 'disposable', inspired: 'single-use camera with direct flash',

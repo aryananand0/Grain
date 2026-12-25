@@ -57,7 +57,7 @@ export function sanitizeCamera(x: unknown): CameraProfile {
     ...(typeof c.fps === 'number' ? { fps: inRange(c.fps, 6, 60, 24) } : {}),
     ...(typeof c.frame === 'string' ? { frame: c.frame.slice(0, 40) } : {}),
     ...(typeof c.aspect === 'string' && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(c.aspect) ? { aspect: c.aspect } : {}),
-    ...(['none', 'led', 'digicam', 'camcorder'].includes(c.stamp as string) ? { stamp: c.stamp } : {}),
+    ...(['none', 'led', 'led-mdy', 'digicam', 'camcorder'].includes(c.stamp as string) ? { stamp: c.stamp } : {}),
     body: { shape: SHAPES.includes(c.body.shape) ? c.body.shape : 'compact', shell: c.body.shell, grip: c.body.grip, accent: c.body.accent },
     suits: { light: inRange(s.light, 0, 1, 0.5), contrast: inRange(s.contrast, 0, 1, 0.5), color: inRange(s.color, 0, 1, 0.5), warmth: inRange(s.warmth, -1, 1, 0) },
     ...(typeof c.lutId === 'string' ? { lutId: c.lutId.slice(0, 80), lutMix: inRange(c.lutMix, 0, 1, 1) } : {}),

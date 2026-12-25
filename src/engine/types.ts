@@ -147,7 +147,7 @@ export interface CameraProfile {
   custom?: boolean
 }
 
-export type StampStyle = 'none' | 'led' | 'digicam' | 'camcorder'
+export type StampStyle = 'none' | 'led' | 'led-mdy' | 'digicam' | 'camcorder'
 
 export interface Lut3D {
   size: number

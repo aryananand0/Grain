@@ -204,7 +204,10 @@ const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT
 
 export function stampText(style: StampStyle, at: number) {
   const d = new Date(at)
-  if (style === 'led') return [`'${p2(d.getFullYear() % 100)} ${String(d.getMonth() + 1).padStart(2, ' ')} ${String(d.getDate()).padStart(2, ' ')}`]
+  if (style === 'led' || style === 'led-mdy') {
+    const year = `'${p2(d.getFullYear() % 100)}`, day = `${String(d.getMonth() + 1).padStart(2, ' ')} ${String(d.getDate()).padStart(2, ' ')}`
+    return [style === 'led' ? `${year} ${day}` : `${day} ${year}`]
+  }
   if (style === 'digicam') return [`${d.getFullYear()}/${p2(d.getMonth() + 1)}/${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`]
   if (style === 'camcorder') return [`${d.getHours() < 12 ? 'AM' : 'PM'} ${d.getHours() % 12 || 12}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`, `${MON[d.getMonth()]}. ${d.getDate()} ${d.getFullYear()}`]
   return []
@@ -213,7 +216,7 @@ export function stampText(style: StampStyle, at: number) {
 function drawStamp(c: Ctx, style: StampStyle, at: number, b: Box) {
   const [a, second] = stampText(style, at)
   c.save()
-  if (style === 'led') {
+  if (style === 'led' || style === 'led-mdy') {
     const h = b.s * 0.036, x = b.x + b.w - b.s * 0.075, y = b.y + b.h - b.s * 0.07
     c.strokeStyle = 'rgba(255,96,24,.85)'
     c.shadowColor = 'rgba(255,70,10,.95)'

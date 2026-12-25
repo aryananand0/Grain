@@ -193,7 +193,7 @@ function Bench({ id, from }: { id?: string; from?: string }) {
       </div>
 
       <div className="group"><h3>Border</h3><Chips label="Border" value={d.frame ?? 'none'} onChange={(frame) => up({ frame })} options={FRAMES.map((x) => ({ id: x.id, name: x.name }))} /></div>
-      <div className="group"><h3>Date stamp</h3><Chips<StampStyle> label="Date stamp" value={d.stamp ?? 'none'} onChange={(stamp) => up({ stamp })} options={[{ id: 'none', name: 'None' }, { id: 'led', name: 'Quartz date' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} /></div>
+      <div className="group"><h3>Date stamp</h3><Chips<StampStyle> label="Date stamp" value={d.stamp ?? 'none'} onChange={(stamp) => up({ stamp })} options={[{ id: 'none', name: 'None' }, { id: 'led', name: 'Quartz date' }, { id: 'led-mdy', name: 'Quartz, month first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} /></div>
 
       <div className="group"><h3>Body</h3>
         <div className="row pad" style={{ gap: 14, paddingBottom: 12 }}>

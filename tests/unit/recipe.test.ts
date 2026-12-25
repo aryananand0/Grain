@@ -67,5 +67,7 @@ describe('deterministic details', () => {
     expect(all[0]).toMatch(/26/)
     expect(all[1]).toMatch(/2026.12.04.*0?9:05/)
     expect(all[2]).toMatch(/2026/)
+    expect(stampText('led', t)).toEqual(["'26 12  4"])
+    expect(stampText('led-mdy', t)).toEqual(["12  4 '26"])
   })
 })

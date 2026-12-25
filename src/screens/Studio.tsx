@@ -329,7 +329,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
           {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={commit} notes />}
           {tab === 'frame' && (<div style={{ display: 'grid', gap: 12 }}>
             <Chips label="Border" value={r.frame} onChange={(frame) => change({ frame })} options={FRAMES.map((f) => ({ id: f.id, name: f.name === 'None' ? 'No border' : f.name }))} />
-            <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, { id: 'led', name: 'Quartz date' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} />
+            <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, { id: 'led', name: 'Quartz date' }, { id: 'led-mdy', name: 'Quartz, month first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} />
           </div>)}
           {tab === 'crop' && (<>
             <Chips label="Aspect ratio" value={ratio} onChange={(aspect) => change({ crop: { ...r.crop, aspect, x: 0, y: 0 } })} options={[{ id: 'original', name: 'Original' }, ...PHOTO_ASPECTS.map((a) => { const [w, h] = a.split(':'); const id = turned && a !== '2.39:1' ? `${h}:${w}` : a; return { id, name: id } })]} />
