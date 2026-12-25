@@ -1,6 +1,10 @@
 *.local
+*.log
 .DS_Store
 .claude
+.code-review-graph
+.env
+.env.*
 .vercel
 dist
 dist-test

@@ -3,7 +3,9 @@ import { defineConfig } from '@playwright/test'
 const phone = { viewport: { width: 402, height: 874 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }
 const gpu = ['--use-angle=metal', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader']
 const camera = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${import.meta.dirname}/tests/fixtures/feed.mjpeg`]
-const chrome = { browserName: 'chromium' as const, launchOptions: { args: [...gpu, ...camera] } }
+// Without a real output device the timing of exported video does not depend on this computer's headphones.
+const sound = ['--disable-audio-output']
+const chrome = { browserName: 'chromium' as const, launchOptions: { args: [...gpu, ...camera, ...sound] } }
 
 export default defineConfig({
   testDir: 'tests/e2e',

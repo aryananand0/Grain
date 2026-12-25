@@ -1,26 +1,90 @@
+<img src="docs/images/hero.jpg" alt="Grain: the camera, the collection and the studio">
+
 # Grain
 
-A film camera for iPhone that runs in the browser and installs to the Home Screen. 62 original cameras, photo and video, a studio, a gallery, and a camera builder. No account, no server, no purchases. Pictures never leave the device: the site's security policy blocks connections to anywhere else.
+Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 62 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
 
-## Run
+There is no account, no server and no purchase. Every picture and video is processed on the phone and stays there.
 
-Needs Node 20 or later.
+**Status:** built for iPhone and tested on a Mac and in the iOS Simulator. It has not been tested on a physical iPhone yet. [What has been checked](docs/testing.md)
 
-```bash
-npm install
-npm run dev
+## See it work
+
+<img src="docs/images/demo.webp" width="300" alt="Switching between four cameras, taking a picture, then opening it in the gallery and the studio">
+
+A recording of the app in Chromium, with a sample photograph standing in for the camera.
+
+## What it does
+
+### Shoot
+
+Photo, video, double exposure, half frame, photo booth, 3D wiggle, burst and timer. Controls open under the viewfinder, so the picture never moves.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/camera.jpg" alt="Viewfinder with the Porto 400 loaded"><br>Live viewfinder</td>
+    <td width="33%" valign="top"><img src="docs/images/light.jpg" alt="Exposure dial under the viewfinder"><br>Exposure, warmth and tint</td>
+    <td width="33%" valign="top"><img src="docs/images/video.jpg" alt="Video mode"><br>Video with the look recorded in</td>
+  </tr>
+</table>
+
+### Choose or build a camera
+
+Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/collection.jpg" alt="The camera collection"><br>The collection</td>
+    <td width="33%" valign="top"><img src="docs/images/detail.jpg" alt="One camera, with before and after"><br>Before and after</td>
+    <td width="33%" valign="top"><img src="docs/images/creator.jpg" alt="Making a camera"><br>Your own camera</td>
+  </tr>
+</table>
+
+### Edit
+
+Swap the camera, light, effects, lens, frame or crop at any time. You can also try one picture on every camera, edit several at once, and share a look as a file.
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><img src="docs/images/gallery.jpg" alt="The gallery"><br>Gallery</td>
+    <td width="33%" valign="top"><img src="docs/images/studio.jpg" alt="Editing a picture in the studio"><br>Studio</td>
+    <td width="33%" valign="top"><img src="docs/images/compare.jpg" alt="One picture through many cameras"><br>One picture, every camera</td>
+  </tr>
+</table>
+
+## The looks
+
+<img src="docs/images/looks.jpg" alt="Eight photographs developed by eight different cameras">
+
+<details>
+<summary>All 72 cameras and recipes</summary>
+<br>
+<img src="docs/images/cameras.jpg" alt="Portraits of all 72 cameras and recipes with their names">
+</details>
+
+The camera portraits are original 3D models, built and rendered by code in [`scripts/art`](scripts/art).
+
+## How it works
+
+A camera is not a filter laid over a photo. It is a short description of a lens, a film and its flaws, and the graphics processor works through it in the order light would:
+
+<img src="docs/images/stages.jpg" alt="The same detail as the original, then with lens and glow, then film colour, then grain">
+
+```mermaid
+flowchart LR
+  A[Camera or imported picture] --> B[Lens]
+  B --> C[Glow around lights]
+  C --> D[Film colour and grain]
+  D --> E[Tape, for video cameras]
+  E --> F[Border and date stamp]
+  F --> G[Viewfinder, photo or video]
 ```
 
-`npm run build` writes a static site to `dist`. `npm test` runs the unit tests. For the browser tests, run `npx playwright install chromium webkit` once, then `npm run test:e2e`. Ports 5199 and 4198 must be free.
-
-## Deploy to Vercel
-
-The Hobby tier is enough. `vercel.json` holds the build settings, caching and security headers.
-
-- From a Git repository: import it at vercel.com/new and accept the defaults.
-- From this folder: `npx vercel --prod`.
-
-The camera only works over HTTPS (or on localhost), which Vercel provides.
+- **One engine for everything.** The viewfinder, thumbnails, exports and video all use the same WebGL 2 shaders, so the picture you save matches the one you saw.
+- **Film as numbers.** Each film is a set of tone curves, layer sensitivities and hue shifts, worked out once into a 33 × 33 × 33 colour table. No look was copied from another app or extracted from a preset.
+- **Nothing is destroyed.** The gallery stores your original and a small recipe. Grain and dust come from a stored seed, so a picture develops the same way every time.
+- **Private by construction.** The site's [security policy](vercel.json) blocks connections to any other server. Pictures live in the browser's storage on the phone.
+- **Honest controls.** Safari does not give web pages ISO, shutter speed or focus, so Grain does not show them. [What a web app cannot do](docs/feature-parity.md)
 
 ## Install on iPhone
 
@@ -29,54 +93,44 @@ The camera only works over HTTPS (or on localhost), which Vercel provides.
 3. Tap Add to Home Screen, behind View More if you do not see it. Leave "Open as Web App" on.
 4. Open Grain once while online and allow the camera. After that it works offline.
 
-Install before you start taking pictures: those taken in Safari stay in Safari. Updates download in the background and wait for you to tap Restart.
+Install before you start taking pictures, because pictures taken in Safari do not move to the installed app. The phone's storage is not a backup, so save the pictures that matter to Photos.
 
-## How it works
+## Run it yourself
 
-- `src/engine`: WebGL 2 passes in order: lens, glow, film (a 33³ colour table), tape, border and stamp. Grain and dust come from a stored seed, so a picture always develops the same way.
-- `src/cameras`: every camera is data. Add one by adding an entry; `tests/unit/cameras.test.ts` rejects it if it is out of range or too close to another.
-- `src/media`: camera, recording, import, export. The viewfinder has its own engine; everything else shares one "darkroom" that takes one job at a time to limit memory.
-- `src/db`: originals and recipes in IndexedDB. Originals are never changed.
+You need Node 22.12 or later.
 
-There is no worker or OffscreenCanvas. The work is on the GPU, and a second code path was not worth it.
+```bash
+npm install
+npm run dev
+```
 
-`node scripts/icon.mjs` redraws the icons and `node scripts/launch.mjs` the black launch pictures. The camera portraits in `public/cameras` are original 3D models: `scripts/art` builds and path-traces them (its header lists the three packages it needs; the app itself does not use them), and `scripts/art/pack.sh` shrinks the result. `scripts/shots.mjs` photographs every screen. After an intended change to the looks, refresh the references with `UPDATE_LOOKS=1 npm run test:e2e`.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Starts a development server |
+| `npm run build` | Checks types and writes the static site to `dist` |
+| `npm run preview` | Serves the built site |
+| `npm test` | Runs the unit tests |
+| `npm run test:e2e` | Runs the browser tests, see [testing](docs/testing.md) |
 
-## Design
+The camera needs HTTPS or localhost. To host it on Vercel, import the repository at [vercel.com/new](https://vercel.com/new) and accept the defaults. The free tier is enough, and `vercel.json` holds the settings.
 
-Grey is neutral and photographs own the colour. The one accent, the orange of a developed negative, marks a value you changed. There is no tab bar: gallery, shutter and loaded camera stay in the same three places on every main screen. [Before and after](docs/screens/before-after.jpg), [all screens](docs/screens/screens.jpg), [all cameras](docs/screens/cameras.jpg).
+### Where things are
 
-## What has been checked
+| Folder | What is in it |
+| --- | --- |
+| `src/engine` | Shaders, film model, colour tables and recipes |
+| `src/cameras` | Every camera, as data. Add an entry to add a camera |
+| `src/media` | Camera access, recording, import and export |
+| `src/db` | Originals and recipes in IndexedDB |
+| `src/screens`, `src/ui` | The interface |
+| `scripts` | Makes the icons, portraits, screenshots and the pictures on this page |
 
-| | Unit tests | Chromium and WebKit on a Mac | iOS Simulator | iPhone |
-| --- | --- | --- | --- | --- |
-| Cameras, colour, LUTs, recipes, storage | Yes | Yes | | No |
-| Layout at iPhone 15 Pro size, 393 × 793 | | Chromium | 18.2 in Safari | No |
-| First run, camera permission, live finder, photo | | Yes | 27.0 | No |
-| Install, offline start, update notice | | Offline | 27.0 | No |
-| Double, half, burst, timer, interruptions | | Chromium | | No |
-| Video recording | | Chromium | 27.0, older build, without sound | No |
-| Imported video export, export to Photos | | Yes | 27.0, older build | No |
-| HEIC import | | WebKit | 27.0, older build | No |
-| Landscape layout | | Chromium | No | No |
-
-No iOS 26 simulator was available, and nothing has been run on a physical iPhone. [The checklist](docs/iphone-checklist.md) covers what to try on an iPhone 15 Pro. [Feature parity](docs/feature-parity.md) lists what a web app cannot do.
-
-Speed on an M4 Mac in Chromium, **not an iPhone**, median of three to five runs of the first version and this one:
-
-| | First version | Now |
-| --- | --- | --- |
-| Develop 12 megapixels | 76 ms | 74 ms |
-| Switch camera, uncached | 14 ms | 16 ms |
-| Viewfinder | 30 fps | 30 fps |
-| First live picture | 161 ms | 145 ms |
-| First live picture, processor slowed 4 times | 387 ms | 329 ms |
-| Main thread blocked in the first 2.5 s, slowed 4 times | 110 to 212 ms | about 270 ms |
-| Time lost to slow frames, 3 s of scrolling the cameras | 313 ms | 240 ms |
-| Memory held by scripts | 28 MB | 25 MB |
-
-The first visit now downloads about 5 MB in the background for offline use, mostly camera portraits and sample photographs.
+Built with React, TypeScript, Vite, WebGL 2, Zustand, Dexie and Motion.
 
 ## Credits
 
-Sample photographs, all CC0, from Wikimedia Commons: "Stockholm man with headphones" by Yingchou Han, "Girl with Afro 2" by William Stitt, "Woman eating at counter" by Guillaume Bolduc, "Kimono-clad woman with flowers in hair" by Alexandre Chambon, "Vintage Havanna" by David Braud, "Kayaks on a mountain lake" by Matheus Bandoch, "Storefronts at night" by Mac Glassford, "Taxi car in an urban area of Tsim Sha Tsui" by Dan Riñon, "Facade view of buildings" by Marius Badstuber, "Beach Picnic" by Scott Webb. Typefaces: Archivo and VT323, SIL Open Font License. Film and camera names mentioned as inspiration belong to their owners; Grain is not connected with them.
+**Photographs.** All CC0, from Wikimedia Commons: "Stockholm man with headphones" by Yingchou Han, "Girl with Afro 2" by William Stitt, "Woman eating at counter" by Guillaume Bolduc, "Kimono-clad woman with flowers in hair" by Alexandre Chambon, "Vintage Havanna" by David Braud, "Kayaks on a mountain lake" by Matheus Bandoch, "Storefronts at night" by Mac Glassford, "Taxi car in an urban area of Tsim Sha Tsui" by Dan Riñon, "Facade view of buildings" by Marius Badstuber, and "Beach Picnic" by Scott Webb. The tests also use a cat by Stefan van der Walt (CC0) and a portrait by NASA (public domain).
+
+**Typefaces.** Archivo and VT323, SIL Open Font License.
+
+**Names.** Film and camera names mentioned as inspiration belong to their owners. Grain is not connected with or endorsed by them.

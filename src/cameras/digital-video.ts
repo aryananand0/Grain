@@ -134,7 +134,7 @@ export const EXPERIMENTAL: CameraProfile[] = [
     body: { shape: 'slr', shell: '#c7d23b', grip: '#1c2350', accent: '#1f2f8f' }, suits: { light: 0.6, contrast: 0.45, color: 0.55, warmth: 0 },
   },
   {
-    id: 'aero', name: 'Aerochrome', family: 'experimental', inspired: 'false-colour infrared film',
+    id: 'aero', name: 'Red Canopy', family: 'experimental', inspired: 'false-colour infrared film',
     note: 'Foliage turns crimson. An estimate from green light: phone cameras block real infrared.',
     color: { infrared: 1, ev: -0.06, contrast: [1.16, 1.14, 1.1], toe: 1.9, shoulder: 1.8, sat: 1.32, satHigh: 0.96, density: 0.2, black: [0.022, 0.02, 0.045], white: [1, 0.98, 0.965],
       hues: { r: [-12, 1.25, 0], o: [-26, 1.05, 0], y: [-30, 0.8, 0], g: [22, 0.42, 0], c: [8, 1.0, 0], b: [-10, 1.05, 0] } },

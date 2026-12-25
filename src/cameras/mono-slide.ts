@@ -70,7 +70,7 @@ export const SLIDE: CameraProfile[] = [
     body: { shape: 'slr', shell: '#d3d5d6', grip: '#23272c', accent: '#3b6fae' }, suits: { light: 0.65, contrast: 0.45, color: 0.55, warmth: -0.2 },
   },
   {
-    id: 'kodiak64', name: 'Kodiak 64', family: 'slide', inspired: 'Kodachrome 64',
+    id: 'kodiak64', name: 'Cardinal 64', family: 'slide', inspired: 'Kodachrome 64',
     note: 'Mid-century magazine colour. Brick reds, dense shadows, slightly dry greens and cyan skies.',
     color: { ev: -0.08, contrast: [1.32, 1.24, 1.2], shift: [0.1, -0.02, -0.04], toe: 2.2, shoulder: 1.9, sat: 1.08, satHigh: 0.95, density: 0.52, black: [0.022, 0.016, 0.016], white: [1, 0.975, 0.92],
       mix: [1.06, -0.05, -0.01, -0.03, 1.02, 0.01, -0.01, -0.04, 1.05],
