@@ -15,7 +15,7 @@ Written for an iPhone 15 Pro on iOS 26.6. The simulator has no real camera, sens
 - [ ] 2× and 3×, lenses, and torch: each does what its label says, or is absent
 - [ ] Saved photo size with "Use the still sensor" on, then off. Note both
 - [ ] Hold the phone in landscape: pictures come out the right way up, and controls stay usable
-- [ ] Double, Half, Booth, Wiggle, Burst (hold the shutter), Timer
+- [ ] Double, Half, Action, Booth, Wiggle, Burst (hold the shutter), Timer
 - [ ] Incoming call, Control Centre, lock and unlock: the camera returns or offers Resume
 
 **Video**
@@ -27,6 +27,12 @@ Written for an iPhone 15 Pro on iOS 26.6. The simulator has no real camera, sens
 
 **Looks**
 - [ ] Portraits of two people with different skin tones, a night street, direct flash and a bright sky, each on Porto 400, Neon 800, Weekender, Festa 27 and Overdue 400. Skin looks like skin, skies keep their colour, and the saved picture matches the finder
+
+- [ ] The same photo through D Exp (KD400, leaks and date off) in Dazz Cam and Overdue 400 on Ember 400. Repeat for FQS with Festa 27 and D FunS with Weekender
+- [ ] Import an iPhone photo with strong reds and greens. With Strength at 0 it looks the same as in Photos
+
+**Updates**
+- [ ] With the older version installed and pictures in it, open the app after a new deployment. It offers Restart, and every picture, setting and made camera is still there
 
 **Pictures**
 - [ ] Import 20 photos including HEIC and a 48 MP one, plus a 4K HDR clip

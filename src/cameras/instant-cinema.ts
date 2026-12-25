@@ -18,10 +18,9 @@ export const INSTANT: CameraProfile[] = [
     frame: 'instant', aspect: '1:1', body: { shape: 'folding', shell: '#b8b1a4', grip: '#8a5a37', accent: '#3b2a20' }, suits: { light: 0.6, contrast: 0.35, color: 0.5, warmth: 0.5 },
   },
   {
-    id: 'minuet', name: 'Minuet', family: 'instant', inspired: 'Fujifilm Instax Mini',
-    note: 'Party-sized prints. Crisp whites, cool shadows, hard flash contrast and candy colour.',
-    color: { ev: 0.36, contrast: [1.24, 1.2, 1.16], shift: [0, 0.02, 0.06], toe: 2.2, shoulder: 2.1, sat: 1.06, satHigh: 0.82, density: 0.08, black: [0.035, 0.045, 0.07], white: [0.99, 0.995, 1],
-      hues: { r: [-8, 1.12, 0.01], o: [-6, 0.95, 0.025], y: [4, 1, 0], g: [8, 0.88, 0], b: [-6, 1.08, 0] }, shadowTint: [240, 0.016] },
+    id: 'minuet', name: 'Minuet', family: 'instant', inspired: 'Fujifilm Instax Mini', finds: 'inst c instax mini',
+    note: 'Party-sized prints. Quiet colour, blue-green shade and skin that goes pale in bright light.',
+    color: { ev: 0.4, contrast: [1.844, 1.468, 1.42], shift: [-0.259, 0, 0.204], toe: 1.951, shoulder: 3.785, purity: 0.75, sat: 0.808, satHigh: 0.711, satShadow: 1.094, density: 0.247, skin: 0.7, black: [0.084, 0.04, 0.011], white: [0.916, 0.938, 0.946], midTint: [247, 0.004], highTint: [60, 0.005], hues: { r: [-0.5, 0.88, 0.009], o: [-1, 0.72, 0.02], g: [-6.3, 0.92, -0.009], c: [0.6, 0.95, 0.004], b: [-5.5, 1.23, -0.027], p: [1, 0.91, -0.002] } },
     grain: { amount: 0.1, size: 1.4, color: 0.3, response: [1, 1, 0.3] }, optics: { vignette: 0.26, flash: 0.22, soft: 0.14, radius: 0.0017 }, fx: { bloom: 0.2 },
     frame: 'mini', aspect: '3:4', body: { shape: 'instant', shell: '#c9dfe4', grip: '#eef2f1', accent: '#f19cab' }, suits: { light: 0.5, contrast: 0.5, color: 0.45, warmth: -0.1 },
   },

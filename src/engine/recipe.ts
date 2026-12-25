@@ -9,7 +9,7 @@ export type AdjustKey = (typeof ADJUST_KEYS)[number]
 export type Adjust = Partial<Record<AdjustKey, number>>
 
 export const GEAR_IDS = [
-  'fisheye', 'prism', 'star', 'diffusion', 'softfocus', 'anamorphic', 'vintage', 'fringe', 'gel', 'leak', 'dream',
+  'flash', 'fisheye', 'prism', 'star', 'diffusion', 'softfocus', 'anamorphic', 'vintage', 'fringe', 'gel', 'leak', 'dream',
 ] as const
 export type GearId = (typeof GEAR_IDS)[number]
 export type Gear = Partial<Record<GearId, number>>
@@ -33,6 +33,10 @@ export interface Recipe {
   camera: string
   /** Snapshot for user-made cameras, so later edits or deletion never change finished photos. */
   profile?: CameraProfile
+  /** Which of the camera's films is loaded. Absent = its first. */
+  film?: string
+  /** Chance of a light leak, 0..1. Absent = the camera's own. */
+  leaks?: number
   intensity: number
   adjust: Adjust
   gear: Gear
@@ -69,7 +73,7 @@ export interface Look {
   ca: number; distort: number; fisheye: number; prism: number; vignette: number; flash: number
   bloom: number; diffuse: number; hal: number; halTint: RGB
   star: number; ana: number; smear: number
-  leak: number; leakHue: number; dust: number; scratch: number
+  leak: number; leakOdds: number; leakHue: number; dust: number; scratch: number
   grain: number; grainSize: number; grainCol: number; grainResp: RGB
   chroma: number; bits: number
   gel: number; gelA: RGB; gelB: RGB
@@ -85,7 +89,10 @@ export const lutKey = (p: CameraProfile) => {
   return k
 }
 
-export function resolveLook(p: CameraProfile, r: Pick<Recipe, 'intensity' | 'adjust' | 'gear' | 'gel'>): Look {
+/** How often a camera leaks when nobody has set it. */
+export const leakOdds = (p: CameraProfile) => (p.fx?.leak ? p.fx.leakOdds ?? 0.4 : 0)
+
+export function resolveLook(p: CameraProfile, r: Pick<Recipe, 'intensity' | 'adjust' | 'gear' | 'gel' | 'leaks'>): Look {
   const a = r.adjust
   const g = (k: GearId) => r.gear[k] ?? 0
   const o = p.optics ?? {}
@@ -115,13 +122,16 @@ export function resolveLook(p: CameraProfile, r: Pick<Recipe, 'intensity' | 'adj
     fisheye: Math.min((o.fisheye ?? 0) + g('fisheye'), 1),
     prism: g('prism'),
     vignette: (a.vignette ?? 0) >= 0 ? add(o.vignette ?? 0, a.vignette, 1) + v * 0.35 : (o.vignette ?? 0) + (a.vignette ?? 0) * (0.35 + (o.vignette ?? 0)) + v * 0.35,
-    flash: o.flash ?? 0,
+    flash: Math.min((o.flash ?? 0) + g('flash') * 0.9, 1),
     bloom: add(f.bloom ?? 0, a.bloom, 1) + g('dream') * 1.1 + g('star') * 0.12,
     diffuse: Math.min((f.diffuse ?? 0) + g('diffusion') * 0.8 + g('softfocus') * 0.3 + g('dream') * 0.5, 1.4),
     hal: add(f.halation ?? 0, a.halation, 1.2) + g('dream') * 0.15,
     halTint: f.halationTint ?? (p.color.mono ? [0.8, 0.8, 0.8] : [1, 0.24, 0.06]),
     star: g('star'), ana: g('anamorphic'), smear: f.smear ?? 0,
-    leak: add(f.leak ?? 0, a.leak, 1) + g('leak'), leakHue: f.leakHue ?? 0,
+    // A camera with tight seals still leaks when you ask it to.
+    leak: add(f.leak || (r.leaks ? 0.45 : 0), a.leak, 1) + g('leak'),
+    // A leak you asked for always shows. A camera's own appears now and then, as it does with a real one.
+    leakOdds: (a.leak ?? 0) > 0 || g('leak') > 0 ? 1 : r.leaks ?? leakOdds(p), leakHue: f.leakHue ?? 0,
     dust: add(f.dust ?? 0, a.dust, 1), scratch: (f.scratch ?? 0) * (1 + Math.min(a.dust ?? 0, 0)) + Math.max(a.dust ?? 0, 0) * 0.35,
     grain: add(p.grain.amount, a.grain, 0.6),
     grainSize: hasOwnGrain ? p.grain.size : 1, grainCol: p.color.mono ? 0 : p.grain.color,

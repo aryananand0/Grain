@@ -1,3 +1,4 @@
+import { takenOn } from './exif'
 import { cameraFor } from '../cameras/registry'
 import { addItem, uid, type Item } from '../db/db'
 import { newSeed } from '../engine/rng'
@@ -81,25 +82,34 @@ export async function shootBurst(c: ShotContext, held: () => boolean, onShot: (n
   })
 }
 
+export type SheetLayout = 'half' | 'booth' | 'action'
+/** Cell shape and height, gap, columns, outer margin and paper of every sheet. */
+const SHEETS: Record<SheetLayout, { aspect: number; ch: number; gap: number; cols: number; edge: boolean; paper: string }> = {
+  half: { aspect: 3 / 4, ch: 1920, gap: 0.035, cols: 2, edge: false, paper: '#000' },
+  booth: { aspect: 1, ch: 1000, gap: 0.05, cols: 1, edge: true, paper: '#fff' },
+  action: { aspect: 3 / 4, ch: 1440, gap: 0.012, cols: 2, edge: false, paper: '#000' },
+}
+
 /** Crops each shot to its cell and lays them out on one sheet, which then goes through the film as a single original. */
-export async function composeSheet(shots: Blob[], layout: 'half' | 'booth', zoom: number, flip: boolean): Promise<{ blob: Blob; w: number; h: number }> {
-  const aspect = layout === 'half' ? 3 / 4 : 1
+export async function composeSheet(shots: Blob[], layout: SheetLayout, zoom: number, flip: boolean): Promise<{ blob: Blob; w: number; h: number }> {
+  const { aspect, ch, cols, edge, ...L } = SHEETS[layout]
   const pics = await Promise.all(shots.map((b) => decode(b, 2400)))
-  const ch = layout === 'half' ? 1920 : 1000
   const cw = Math.round(ch * aspect)
-  const gap = Math.round(cw * (layout === 'half' ? 0.035 : 0.05))
+  const gap = Math.round(cw * L.gap), m = edge ? gap : 0
+  const rows = Math.ceil(pics.length / cols)
   const c = document.createElement('canvas')
-  if (layout === 'half') { c.width = cw * pics.length + gap * (pics.length - 1); c.height = ch }
-  else { c.width = cw + gap * 2; c.height = ch * pics.length + gap * (pics.length + 2) }
+  c.width = cw * cols + gap * (cols - 1) + m * 2
+  // The strip keeps a wider foot, like the paper it is cut from.
+  c.height = ch * rows + gap * (rows - 1) + m * 3
   const x = c.getContext('2d')!
-  x.fillStyle = layout === 'half' ? '#000' : '#fff'
+  x.fillStyle = L.paper
   x.fillRect(0, 0, c.width, c.height)
   x.imageSmoothingQuality = 'high'
   pics.forEach((p, i) => {
     const h = Math.min(p.height, p.width / aspect) / zoom
     const w = h * aspect
-    const dx = layout === 'half' ? i * (cw + gap) : gap
-    const dy = layout === 'half' ? 0 : gap + i * (ch + gap)
+    const dx = m + (i % cols) * (cw + gap)
+    const dy = m + Math.floor(i / cols) * (ch + gap)
     x.save()
     x.translate(dx + (flip ? cw : 0), dy)
     if (flip) x.scale(-1, 1)
@@ -113,7 +123,7 @@ export async function composeSheet(shots: Blob[], layout: 'half' | 'booth', zoom
   return { blob, w, h }
 }
 
-export async function saveSheet(shots: Blob[], layout: 'half' | 'booth', c: ShotContext): Promise<Item> {
+export async function saveSheet(shots: Blob[], layout: SheetLayout, c: ShotContext): Promise<Item> {
   return busy(async () => {
     const s = useSettings.getState()
     const { blob, w, h } = await composeSheet(shots, layout, Math.max(c.digitalZoom, 1), s.facing === 'user' && s.mirror)
@@ -121,7 +131,7 @@ export async function saveSheet(shots: Blob[], layout: 'half' | 'booth', c: Shot
     r.crop = { ...r.crop, aspect: 'original', zoom: 1, flip: false }
     // Corner darkening would span the whole strip instead of each frame, so cancel it exactly.
     const v = cameraFor(r).optics?.vignette ?? 0
-    if (layout === 'booth' && v > 0) r.adjust = { ...r.adjust, vignette: -v / (0.35 + v) }
+    if (layout !== 'half' && v > 0) r.adjust = { ...r.adjust, vignette: -v / (0.35 + v) }
     return addItem({ kind: 'photo', takenAt: Date.now(), w, h, recipe: r, source: 'camera', mode: layout, mime: 'image/jpeg' }, blob)
   })
 }
@@ -154,10 +164,11 @@ export async function importPhoto(file: File, recipe?: Partial<Recipe>): Promise
   const { width: w, height: h } = pic
   release(pic)
   const s = useSettings.getState()
-  const r = liveRecipe(s, { seed: newSeed(), stampAt: file.lastModified || Date.now() })
+  const takenAt = (await takenOn(file)) ?? (file.lastModified || Date.now())
+  const r = liveRecipe(s, { seed: newSeed(), stampAt: s.stampToday ? Date.now() : takenAt })
   r.crop = { ...r.crop, aspect: 'original' }
   // Imports keep the shape and light they came with: only the camera itself carries over from the viewfinder.
   r.adjust = {}
   r.gear = {}
-  return addItem({ kind: 'photo', takenAt: file.lastModified || Date.now(), w, h, recipe: { ...r, ...recipe }, source: 'import', mode: 'single', mime: file.type || 'image/jpeg' }, file)
+  return addItem({ kind: 'photo', takenAt, w, h, recipe: { ...r, ...recipe }, source: 'import', mode: 'single', mime: file.type || 'image/jpeg' }, file)
 }

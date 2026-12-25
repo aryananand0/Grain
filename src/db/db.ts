@@ -19,7 +19,7 @@ export interface Item {
   frames?: string[]
   /** The stored video already contains the look (recorded in Grain). */
   baked?: boolean
-  mode?: 'single' | 'burst' | 'double' | 'half' | 'booth' | 'wiggle' | 'video'
+  mode?: 'single' | 'burst' | 'double' | 'half' | 'action' | 'booth' | 'wiggle' | 'video'
   group?: string
   duration?: number
   mime: string
@@ -36,7 +36,7 @@ export interface Packed { id: string; blob?: Blob; bytes?: ArrayBuffer; type?: s
 class GrainDB extends Dexie {
   items!: Table<Item, string>
   blobs!: Table<Packed, string>
-  thumbs!: Table<Packed & { rev: number }, string>
+  thumbs!: Table<Packed & { rev: number; look?: number }, string>
   cameras!: Table<CameraProfile & { createdAt: number }, string>
   luts!: Table<StoredLut, string>
   constructor() {
@@ -46,6 +46,8 @@ class GrainDB extends Dexie {
 }
 
 export const db = new GrainDB()
+/** Raise when cameras or the engine change how a finished picture looks: older thumbnails are then drawn again. */
+export const LOOK = 2
 export const uid = () => crypto.randomUUID()
 
 export class StorageFullError extends Error {
@@ -71,7 +73,7 @@ export async function pack(id: string, blob: Blob): Promise<Packed> {
 export const unpack = (p: Packed) => p.blob ?? new Blob([p.bytes!], { type: p.type })
 
 export async function saveThumb(id: string, blob: Blob, rev: number) {
-  const row = { ...(await pack(id, blob)), rev }
+  const row = { ...(await pack(id, blob)), rev, look: LOOK }
   await guard(() => db.thumbs.put(row))
 }
 
@@ -84,7 +86,7 @@ export async function addItem(meta: NewItem, blob: Blob, extra: { second?: Blob;
   if (extra.second) { item.orig2 = uid(); rows.push({ id: item.orig2, blob: extra.second }); item.bytes += extra.second.size }
   if (extra.frames) { item.frames = extra.frames.map((b) => { const id = uid(); rows.push({ id, blob: b }); item.bytes += b.size; return id }) }
   const packed = await Promise.all(rows.map((r) => pack(r.id, r.blob)))
-  const thumb = extra.thumb && { ...(await pack(item.id, extra.thumb)), rev: 0 }
+  const thumb = extra.thumb && { ...(await pack(item.id, extra.thumb)), rev: 0, look: LOOK }
   await guard(() => db.transaction('rw', db.items, db.blobs, db.thumbs, async () => {
     await db.blobs.bulkAdd(packed)
     await db.items.add(item)

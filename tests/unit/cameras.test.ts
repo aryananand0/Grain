@@ -29,7 +29,7 @@ describe('camera collection', () => {
   })
   it('leads with a short set of different cameras, the default first and the disposables in it', () => {
     expect(BEST.every(Boolean)).toBe(true)
-    expect(new Set(BEST).size).toBe(13)
+    expect(new Set(BEST).size).toBe(14)
     expect(BEST.map((c) => c.id)).toEqual(expect.arrayContaining(['weekender', 'festa27', 'overdue400', 'afterdark']))
     expect(BEST[0].id).toBe(DEFAULT_CAMERA)
     expect(new Set(BEST.map((c) => c.family)).size).toBeGreaterThanOrEqual(8)

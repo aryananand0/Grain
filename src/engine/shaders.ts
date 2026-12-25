@@ -133,7 +133,7 @@ uniform uint uSeed, uFrame;
 uniform float uCa, uSoft, uSoftEdge, uSharp, uRad, uPrism, uPxH;
 uniform float uHl, uSh, uContrast, uWhites, uBlacks, uFade, uSat, uVib;
 uniform float uBloom, uDiffuse, uHal, uStreakAmt; uniform vec3 uHalTint;
-uniform float uLeak, uLeakHue, uDust, uScratch;
+uniform float uLeak, uLeakOdds, uLeakHue, uDust, uScratch;
 uniform float uGrainAmt, uGrainCells, uGrainCol; uniform vec3 uGrainResp;
 uniform float uChroma, uBits;
 uniform float uGel; uniform vec3 uGelA, uGelB; uniform vec2 uGelDir;
@@ -148,18 +148,21 @@ vec3 lookup(vec3 x){
   return texelFetch(uLut,i,0).rgb*(1.-hi)+texelFetch(uLut,i+i1,0).rgb*(hi-mid)+texelFetch(uLut,i+i2,0).rgb*(mid-lo)+texelFetch(uLut,i+1,0).rgb*lo;
 }
 vec3 leaks(vec2 uv){
+  // Light that got in around the back door: it starts at an edge, burns out there and dies away red.
   vec3 s=vec3(0.);
-  for(uint i=0u;i<3u;i++){
+  if(h1(uSeed*13u+5u)>uLeakOdds) return s;
+  vec3 far=mix(vec3(1.,.13,.03), vec3(.8,.07,.4), clamp(uLeakHue,0.,1.)), near=vec3(1.,.5,.1);
+  far=mix(far, vec3(.12,.5,1.), clamp(-uLeakHue,0.,1.)); near=mix(near, vec3(.7,.95,1.), clamp(-uLeakHue,0.,1.));
+  for(uint i=0u;i<2u;i++){
     uint k=uSeed*7u+i*101u;
-    float on=step(h1(k+9u), i==0u?1.:.45);
-    float side=floor(h1(k)*4.), at=h1(k+1u), wide=.18+.5*h1(k+2u), deep=.10+.34*h1(k+3u);
-    vec2 q = side<1.?vec2(uv.y,uv.x): side<2.?vec2(uv.y,1.-uv.x): side<3.?uv.xy:vec2(uv.x,1.-uv.y);
-    q.x+=(vnoise(vec2(q.y*3.,float(i)*7.),k)-.5)*.35 + (h1(k+4u)-.5)*q.y*1.2;
-    float body=exp(-pow(abs(q.x-at)/wide,2.4)*2.2)*exp(-q.y/deep*1.6)*(.55+.9*vnoise(uv*vec2(2.2,3.1)+7.,k));
-    float I=body*on*(.6+.6*h1(k+5u));
-    vec3 hot=mix(vec3(1.,.24,.045), vec3(.9,.12,.5), clamp(uLeakHue,0.,1.));
-    hot=mix(hot, vec3(.25,.7,1.), clamp(-uLeakHue,0.,1.));
-    s+=hot*I*1.4+vec3(1.,.72,.32)*I*I*1.5;
+    if(i>0u&&h1(k+9u)>.4) continue;
+    float side=floor(h1(k)*5.); // the long edges leak most often
+    vec2 q=side<2.?vec2(uv.y*uAsp.y,uv.x*uAsp.x): side<3.?vec2(uv.y*uAsp.y,(1.-uv.x)*uAsp.x): side<4.?vec2(uv.x*uAsp.x,uv.y*uAsp.y):vec2(uv.x*uAsp.x,(1.-uv.y)*uAsp.y);
+    float n=vnoise(vec2(q.x*2.1,float(i)*7.+.5),k)*.65+vnoise(vec2(q.x*6.,q.y*3.+9.),k+1u)*.35;
+    float deep=(.10+.30*h1(k+2u))*(.45+1.1*n);
+    float part=h1(k+3u)<.45?1.:exp(-pow(abs(q.x-h1(k+4u)*1.1)/(.22+.3*h1(k+5u)),3.));
+    float I=part*(.7+.5*h1(k+6u))*exp(-pow(q.y/deep,1.7));
+    s+=far*I+near*I*I*I*.8;
   }
   return s;
 }
@@ -222,7 +225,8 @@ void main(){
   }
   if(uGel>0.) x*=mix(vec3(1.), mix(uGelA,uGelB,smoothstep(.12,.88,dot(uv-.5,uGelDir)+.5)), uGel);
   x=mix(x, gt.rgb*.45+gw.rgb*.55, clamp(uDiffuse*.55,0.,.9));
-  x+=gw.rgb*uBloom*.22+max(gw.rgb-.9,0.)*uBloom*.4;
+  // Scattered light is taken from the picture, not added to it, so only real highlights glow.
+  x=mix(x,gw.rgb,min(uBloom*.09,.5)); x+=max(gw.rgb-.9,0.)*uBloom*.4;
   float halo=gt.a*.6+gw.a*.55;
   // Light bounced off the film base shows around a highlight, not inside it: there the layer is already spent.
   x+=uHalTint*halo*uHal*.62*(1.-.94*smoothstep(.45,1.7,max(lum(x),x.r*.8)));
@@ -246,13 +250,13 @@ void main(){
     vec2 off=vec2(h1(uFrame*3u+1u),h1(uFrame*3u+2u)), off2=vec2(h1(uFrame*5u+3u),h1(uFrame*5u+4u));
     vec2 gp=uv*uAsp*uGrainCells/170.;
     vec3 g=(texture(uGrain,gp+off).rgb+texture(uGrain,mat2(.8,.6,-.6,.8)*gp*1.31+off2).gbr-1.)*1.3;
-    g+=(texture(uGrain,mat2(.6,-.8,.8,.6)*gp*.43+off2.yx).brg-.5)*.75; // grains gather in loose clumps
-    g=mix(vec3(g.r+g.g+g.b)*.58, g, uGrainCol*.8);
+    g+=(texture(uGrain,mat2(.6,-.8,.8,.6)*gp*.47+off2.yx).brg-.5)*.32; // grains gather in loose clumps
+    g=mix(vec3(g.r+g.g+g.b)*.58, g, uGrainCol*.6);
     g-=(g*g-.12)*.35; // dark specks are smaller and denser than light ones
     float amp=l<.5?mix(uGrainResp.x,uGrainResp.y,l*2.):mix(uGrainResp.y,uGrainResp.z,l*2.-1.);
     // Bare paper and solid black hold no visible grain; it lives in the tones between.
     vec3 room=pow(clamp(4.*y*(1.-y),0.,1.), vec3(.55));
-    y+=g*uGrainAmt*amp*.44*(.1+.9*room)*fm;
+    y+=g*pow(uGrainAmt,1.45)*amp*.27*(.1+.9*room)*fm;
   }
   if(uChroma>0.){
     vec2 np=uv*uAsp*2.1; vec2 off=vec2(h1(uFrame*11u),h1(uFrame*13u+1u));

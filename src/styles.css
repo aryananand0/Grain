@@ -277,6 +277,20 @@ input[type='text'], input[type='search'] { user-select: text; -webkit-user-selec
 .looks button[aria-pressed='true'] span { color: var(--white); }
 .strength { display: grid; grid-template-columns: auto 1fr 32px; align-items: center; gap: 12px; padding: 0 20px; height: 40px; font-size: 14px; color: var(--dim); }
 .strength output { text-align: right; font-variant-numeric: tabular-nums; color: var(--white); }
+.films { padding: 6px 20px 4px; }
+.films > div { display: flex; gap: 10px; }
+.films button { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; min-height: 60px; padding: 0 2px; border-bottom: 1.5px solid transparent; color: var(--dim); font: 540 13px/17px var(--name); text-align: left; }
+.films button[aria-checked='true'] { color: var(--white); border-color: var(--white); }
+.films svg { width: 30px; flex: none; opacity: 0.65; }
+.films button[aria-checked='true'] svg { opacity: 1; }
+.films p { padding-top: 8px; }
+.films span { white-space: nowrap; }
+/* In the studio the picture needs the room, so the cans shrink and the panel grows by one row. */
+.panel:has(.films) { height: 214px; }
+.panel .films { padding: 0 20px; }
+.panel .films button { min-height: 44px; }
+.panel .films svg { width: 20px; }
+.panel .films p { display: none; }
 .knobs { display: flex; overflow-x: auto; scrollbar-width: none; padding: 0 8px; }
 .knob { flex: none; min-width: 74px; height: 52px; padding: 4px 9px; text-align: center; color: var(--dim); font: 510 14px/20px var(--text); white-space: nowrap; transition: color 0.15s; }
 .knob b { display: block; font: 540 15px/21px var(--name); color: var(--faint); font-variant-numeric: tabular-nums; }

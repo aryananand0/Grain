@@ -15,7 +15,9 @@ import { analyse, reason, suggest, type Analysis } from '../media/suggest'
 import { importVideo, openVideo, processVideo, updateWiggle } from '../media/video'
 import { Viewfinder } from '../media/viewfinder'
 import { busy, fail, say, useApp } from '../state/app'
-import { liveRecipe, PHOTO_ASPECTS, useSettings } from '../state/settings'
+import { STAMPS } from '../engine/types'
+import { FilmPicker, LeakOdds } from '../ui/Films'
+import { liveRecipe, PHOTO_ASPECTS, setupOf, useSettings } from '../state/settings'
 import { Compare, Contact } from '../ui/icons'
 import { GearPanel } from '../ui/GearPanel'
 import { Chips, Dial, Sheet, useSeen } from '../ui/kit'
@@ -44,7 +46,7 @@ export function ImportButton({ label = 'Import', className = 'btn main', onDone 
           try {
             const f = files[i]
             const video = f.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(f.name)
-            done.push(video ? await importVideo(f, { ...liveRecipe(useSettings.getState(), { seed: newSeed() }), adjust: {}, gear: {}, crop: { ...NO_CROP }, stampAt: f.lastModified || Date.now() }) : await importPhoto(f))
+            done.push(video ? await importVideo(f, { ...liveRecipe(useSettings.getState(), { seed: newSeed() }), adjust: {}, gear: {}, crop: { ...NO_CROP }, stampAt: (!useSettings.getState().stampToday && f.lastModified) || Date.now() }) : await importPhoto(f))
           } catch (x) { bad = x }
         }
       })
@@ -71,7 +73,7 @@ export function StudioScreen({ active }: { active: boolean }) {
 /** Small renders of this picture through any camera. */
 function useLook(small: Pic | null, r: Recipe, cam: CameraProfile, on: boolean, side = 200) {
   const [url, setUrl] = useState<string>()
-  const key = JSON.stringify([r.adjust, r.gear, r.gel, r.crop, r.intensity])
+  const key = JSON.stringify([r.adjust, r.gear, r.gel, r.crop, r.intensity, cam.id === r.camera && r.film])
   useEffect(() => {
     if (!small || !on) return
     let live = true
@@ -79,7 +81,7 @@ function useLook(small: Pic | null, r: Recipe, cam: CameraProfile, on: boolean, 
     const t = setTimeout(() => {
       enqueue(async () => {
         if (!live) return
-        const b = await toBlob(developNow(small, { ...r, camera: cam.id, profile: cam.custom ? cam : undefined }, { maxSide: side, bare: true }), 'image/jpeg', 0.8)
+        const b = await toBlob(developNow(small, { ...r, camera: cam.id, profile: cam.custom ? cam : undefined, ...(cam.id === r.camera ? {} : setupOf(cam.id)) }, { maxSide: side, bare: true }), 'image/jpeg', 0.8)
         if (live) setUrl((u = URL.createObjectURL(b)))
       }).catch(() => {})
     }, 40)
@@ -183,7 +185,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
   const undo = () => setHist((h) => { const prev = h.past[h.past.length - 1]; return prev ? { past: h.past.slice(0, -1), base: prev, now: prev, future: [h.base, ...h.future] } : h })
   const redo = () => setHist((h) => { const next = h.future[0]; return next ? { past: [...h.past, h.base], base: next, now: next, future: h.future.slice(1) } : h })
   const setAdjust = (k: AdjustKey, v: number) => { const a = { ...r.adjust }; if (v) a[k] = v; else delete a[k]; set({ adjust: a }) }
-  const pick = (c: CameraProfile) => change({ camera: c.id, profile: c.custom ? c : undefined })
+  const pick = (c: CameraProfile) => change({ camera: c.id, profile: c.custom ? c : undefined, ...setupOf(c.id) })
   useEffect(() => {
     if (!active) return
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo() } }
@@ -319,17 +321,20 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
               {looks.map((c) => <LookButton key={c.id} small={small} r={r} cam={c} on={c.id === r.camera} onPick={pick} />)}
               {!looks.length && <p className="dim small" style={{ padding: '24px 0' }}>Tap the heart on a camera to keep it here.</p>}
             </div>
+            {own.films && !own.custom && <FilmPicker camera={own} value={r.film} onPick={(film) => { useSettings.getState().setUp(r.camera, { film }); change({ film }) }} />}
             <label className="strength"><span>Strength</span><input type="range" min={0} max={100} value={Math.round(r.intensity * 100)} aria-label="Film strength" onChange={(e) => set({ intensity: Number(e.target.value) / 100 })} onPointerUp={commit} onKeyUp={commit} /><output>{Math.round(r.intensity * 100)}</output></label>
           </>)}
           {tab === 'light' && <>{knob(LIGHT, adj, setAdj)}<Dial label={LIGHT.find(([k]) => k === adj)![1]} value={r.adjust[adj] ?? 0} onChange={(v) => setAdjust(adj, v)} onCommit={commit} />
             <div className="quiet"><button aria-label="Reset adjustments" disabled={!clearable} onClick={() => change({ adjust: {}, gear: {}, intensity: 1 })}>Reset all adjustments</button></div></>}
           {tab === 'effects' && <>{knob(EFFECTS, fx, setFx)}
             <Dial label={EFFECTS.find(([k]) => k === fx)![1]} value={r.adjust[fx] ?? 0} onChange={(v) => setAdjust(fx, v)} onCommit={commit} />
-            <div className="quiet"><button onClick={() => change({ seed: newSeed() })}><Shuffle size={16} />New pattern of grain, leaks and dust</button></div></>}
+            {fx === 'leak' ? <LeakOdds camera={own} value={r.leaks} onChange={(leaks) => set({ leaks })} onCommit={commit} />
+              : <div className="quiet"><button onClick={() => change({ seed: newSeed() })}><Shuffle size={16} />New pattern of grain, leaks and dust</button></div>}</>}
           {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={commit} notes />}
           {tab === 'frame' && (<div style={{ display: 'grid', gap: 12 }}>
             <Chips label="Border" value={r.frame} onChange={(frame) => change({ frame })} options={FRAMES.map((f) => ({ id: f.id, name: f.name === 'None' ? 'No border' : f.name }))} />
-            <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, { id: 'led', name: 'Quartz date' }, { id: 'led-mdy', name: 'Quartz, month first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} />
+            <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, ...STAMPS]} />
+            {r.stamp !== 'none' && <Chips label="Day to print" value={r.stampAt === item.takenAt ? 'taken' : 'today'} onChange={(d) => change({ stampAt: d === 'taken' ? item.takenAt : Date.now() })} options={[{ id: 'taken', name: 'Day it was taken' }, { id: 'today', name: 'Today' }]} />}
           </div>)}
           {tab === 'crop' && (<>
             <Chips label="Aspect ratio" value={ratio} onChange={(aspect) => change({ crop: { ...r.crop, aspect, x: 0, y: 0 } })} options={[{ id: 'original', name: 'Original' }, ...PHOTO_ASPECTS.map((a) => { const [w, h] = a.split(':'); const id = turned && a !== '2.39:1' ? `${h}:${w}` : a; return { id, name: id } })]} />

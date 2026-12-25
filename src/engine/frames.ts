@@ -11,6 +11,8 @@ export interface FrameDef {
   pad: (aspect: number) => [number, number, number, number]
   radius?: number
   draw: (c: Ctx, W: number, H: number, b: Box, rand: () => number) => void
+  /** Drawn last, on top of the picture. */
+  over?: (c: Ctx, W: number, H: number, b: Box) => void
 }
 
 const paper = (c: Ctx, W: number, H: number, color: string, rand: () => number, grain = 0.05) => {
@@ -115,6 +117,21 @@ export const FRAMES: FrameDef[] = [
     if (wide) { edgeText(c, 'GRAIN 5219', W * 0.08, b.s * 0.036, size); edgeText(c, '12', W * 0.48, b.s * 0.036, size); edgeText(c, '12A', W * 0.72, H - b.s * 0.032, size) }
     else { edgeText(c, 'GRAIN 5219', W - b.s * 0.036, H * 0.08, size, Math.PI / 2); edgeText(c, '12', W - b.s * 0.036, H * 0.5, size, Math.PI / 2); edgeText(c, '12A', b.s * 0.032, H * 0.72, size, Math.PI / 2) }
   } },
+  { id: 'sprockets', name: 'Over the sprockets', pad: () => [0, 0, 0, 0], draw: () => {}, over: (c, W, H, b) => {
+    const wide = W >= H * 0.95, L = wide ? W : H, M = wide ? H : W
+    c.save()
+    if (!wide) { c.translate(W, 0); c.rotate(Math.PI / 2) }
+    const hh = b.s * 0.062, hw = hh * 1.35, n = Math.round(L / (hw * 1.75)), pitch = L / n
+    c.fillStyle = 'rgba(8,6,5,.42)'
+    c.fillRect(0, 0, L, hh * 1.75)
+    c.fillRect(0, M - hh * 1.75, L, hh * 1.75)
+    c.fillStyle = '#050404'
+    for (const y of [hh * 0.62, M - hh * 1.62]) for (let i = 0; i < n; i++) { c.beginPath(); c.roundRect(pitch * (i + 0.5) - hw / 2, y, hw, hh, hh * 0.22); c.fill() }
+    edgeText(c, 'GRAIN 400', L * 0.1, hh * 0.32, hh * 0.44)
+    edgeText(c, '17', L * 0.56, hh * 0.32, hh * 0.44)
+    edgeText(c, '17A', L * 0.8, M - hh * 0.28, hh * 0.44)
+    c.restore()
+  } },
   { id: 'roll', name: '120 roll', pad: () => [0.065, 0.03, 0.065, 0.03], draw: (c, W, H, b) => {
     c.fillStyle = '#0c0907'
     c.fillRect(0, 0, W, H)
@@ -171,7 +188,7 @@ export function frameLayout(id: string | undefined, aspect: number) {
 const SEG: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }
 
 function sevenSegment(c: Ctx, text: string, right: number, bottom: number, h: number) {
-  const w = h * 0.54, t = h * 0.12, gap = h * 0.24, slant = 0.1
+  const w = h * 0.54, t = h * 0.145, gap = h * 0.24, slant = 0.1
   const widthOf = (ch: string) => (ch === ' ' ? h * 0.42 : ch === "'" ? h * 0.2 : w)
   let x = right - [...text].reduce((s, ch) => s + widthOf(ch) + gap, -gap)
   const seg = (x0: number, y0: number, x1: number, y1: number) => {
@@ -199,12 +216,23 @@ function sevenSegment(c: Ctx, text: string, right: number, bottom: number, h: nu
   }
 }
 
+/** Five by seven, one bit per dot, top row first. */
+const DOTS: Record<string, number[]> = { 0: [14, 17, 19, 21, 25, 17, 14], 1: [4, 12, 4, 4, 4, 4, 14], 2: [14, 17, 1, 6, 8, 16, 31], 3: [14, 17, 1, 6, 1, 17, 14], 4: [2, 6, 10, 18, 31, 2, 2], 5: [31, 16, 30, 1, 1, 17, 14], 6: [6, 8, 16, 30, 17, 17, 14], 7: [31, 1, 2, 4, 8, 8, 8], 8: [14, 17, 17, 14, 17, 17, 14], 9: [14, 17, 17, 15, 1, 2, 12], "'": [4, 4, 0, 0, 0, 0, 0] }
+function dotMatrix(c: Ctx, text: string, right: number, bottom: number, h: number) {
+  const d = h / 7
+  let x = right - text.length * d * 6 + d
+  for (const ch of text) {
+    DOTS[ch]?.forEach((row, j) => { for (let i = 0; i < 5; i++) if (row & (16 >> i)) { c.beginPath(); c.arc(x + (i + 0.5) * d, bottom - (6.5 - j) * d, d * 0.43, 0, 7); c.fill() } })
+    x += d * 6
+  }
+}
+
 const p2 = (n: number) => String(n).padStart(2, '0')
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
 
 export function stampText(style: StampStyle, at: number) {
   const d = new Date(at)
-  if (style === 'led' || style === 'led-mdy') {
+  if (style === 'led' || style === 'led-mdy' || style === 'dots' || style === 'print') {
     const year = `'${p2(d.getFullYear() % 100)}`, day = `${String(d.getMonth() + 1).padStart(2, ' ')} ${String(d.getDate()).padStart(2, ' ')}`
     return [style === 'led' ? `${year} ${day}` : `${day} ${year}`]
   }
@@ -216,15 +244,27 @@ export function stampText(style: StampStyle, at: number) {
 function drawStamp(c: Ctx, style: StampStyle, at: number, b: Box) {
   const [a, second] = stampText(style, at)
   c.save()
-  if (style === 'led' || style === 'led-mdy') {
-    const h = b.s * 0.036, x = b.x + b.w - b.s * 0.075, y = b.y + b.h - b.s * 0.07
-    c.strokeStyle = 'rgba(255,96,24,.85)'
-    c.shadowColor = 'rgba(255,70,10,.95)'
+  if (style === 'dots' || style === 'print') {
+    const h = b.s * 0.03, x = b.x + b.w - b.s * 0.085, y = b.y + b.h - b.s * 0.075
+    c.font = `600 ${h * 1.36}px ui-rounded, "SF Pro Rounded", Archivo, sans-serif`
+    c.textAlign = 'right'
+    const put = () => (style === 'dots' ? dotMatrix(c, a, x, y, h) : c.fillText(a.trim(), x, y))
+    c.fillStyle = 'rgba(255,72,38,.9)'
+    c.shadowColor = 'rgba(255,50,10,.9)'
+    c.shadowBlur = b.s * 0.012
+    put()
+    c.fillStyle = 'rgba(255,150,96,.55)'
+    c.shadowBlur = 0
+    put()
+  } else if (style === 'led' || style === 'led-mdy') {
+    const h = b.s * 0.03, x = b.x + b.w - b.s * 0.085, y = b.y + b.h - b.s * 0.075
+    c.strokeStyle = 'rgba(255,70,30,.95)'
+    c.shadowColor = 'rgba(255,50,10,.95)'
     c.shadowBlur = b.s * 0.018
     sevenSegment(c, a, x, y, h)
-    c.strokeStyle = 'rgba(255,196,120,.9)'
+    c.strokeStyle = 'rgba(255,128,84,.9)'
     c.shadowBlur = b.s * 0.004
-    c.globalAlpha = 0.75
+    c.globalAlpha = 0.6
     sevenSegment(c, a, x, y, h)
   } else {
     const size = b.s * (style === 'digicam' ? 0.058 : 0.074)
@@ -274,6 +314,7 @@ export function overlay(spec: OverlaySpec, reuse?: HTMLCanvasElement | null): HT
     c.fill()
     c.restore()
   }
+  if (def.over) { c.save(); def.over(c, spec.w, spec.h, b); c.restore() }
   if (spec.stamp !== 'none') drawStamp(c, spec.stamp, spec.at, b)
   cv.dataset.key = key
   cv.dataset.version = String(Number(cv.dataset.version ?? 0) + 1)

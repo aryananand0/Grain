@@ -5,13 +5,16 @@ export class DecodeError extends Error {}
 
 const isHeic = (b: Blob & { name?: string }) => /hei[cf]/i.test(b.type) || /\.hei[cf]$/i.test(b.name ?? '')
 
-/** Decodes with EXIF orientation applied. Falls back to <img> where createImageBitmap refuses the format. */
-export async function decode(blob: Blob & { name?: string }, max = MAX_DECODE): Promise<ImageBitmap | HTMLCanvasElement> {
+/**
+ * Decodes with EXIF orientation applied. Falls back to <img> where createImageBitmap refuses the format.
+ * Always ends on a 2D canvas: Safari hands Display P3 photos, which is every iPhone photo, to WebGL without converting them,
+ * and a canvas is where the conversion to sRGB does happen.
+ */
+export async function decode(blob: Blob & { name?: string }, max = MAX_DECODE): Promise<HTMLCanvasElement> {
   let bmp: ImageBitmap | null = null
   try {
     bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' })
   } catch { /* try the <img> route */ }
-  if (bmp && Math.max(bmp.width, bmp.height) <= max) return bmp
   let src: ImageBitmap | HTMLImageElement
   let url: string | null = null
   if (bmp) src = bmp

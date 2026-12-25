@@ -40,3 +40,24 @@ export async function withExif(jpeg: Blob, at: number, model: string, w: number,
   // Canvas encoders write a JFIF APP0 first; EXIF is valid straight after SOI either way.
   return new Blob([jpeg.slice(0, 2), exifSegment(at, model, w, h) as BlobPart, jpeg.slice(2)], { type: 'image/jpeg' })
 }
+
+/** The moment a photo was taken, from its own EXIF. Phones hand over a copy whose file date is the moment it was picked, so that cannot be trusted. */
+export async function takenOn(file: Blob): Promise<number | undefined> {
+  const b = new Uint8Array(await file.slice(0, 1 << 20).arrayBuffer())
+  const v = new DataView(b.buffer)
+  // "Exif\0\0" starts the block in JPEG, HEIC and WebP alike.
+  for (let i = 0; i + 20 < b.length; i++) {
+    if (b[i] !== 0x45 || b[i + 1] !== 0x78 || b[i + 2] !== 0x69 || b[i + 3] !== 0x66 || b[i + 4] || b[i + 5]) continue
+    const t = i + 6, le = v.getUint16(t) === 0x4949
+    if (!le && v.getUint16(t) !== 0x4d4d) continue
+    try {
+      const find = (at: number, id: number) => { for (let n = v.getUint16(t + at, le), k = 0; k < n; k++) { const o = t + at + 2 + k * 12; if (v.getUint16(o, le) === id) return v.getUint32(o + 8, le) } }
+      const sub = find(v.getUint32(t + 4, le), 0x8769)
+      const at = sub && (find(sub, 0x9003) ?? find(sub, 0x9004))
+      if (!at) return undefined
+      const m = String.fromCharCode(...b.subarray(t + at, t + at + 19)).match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)$/)
+      const d = m && new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]).getTime()
+      return d && d > 0 ? d : undefined
+    } catch { return undefined }
+  }
+}

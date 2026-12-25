@@ -276,8 +276,8 @@ export class Engine {
       uCa: k.ca, uSoft: k.soft, uSoftEdge: k.softEdge, uSharp: k.sharp, uRad: k.radius, uPrism: k.prism,
       uHl: k.hl, uSh: k.sh, uContrast: k.contrast, uWhites: k.whites, uBlacks: k.blacks, uFade: k.fade, uSat: k.sat, uVib: k.vib,
       uBloom: k.bloom, uDiffuse: k.diffuse, uHal: k.hal, uHalTint: k.halTint, uStreakAmt: streaks ? 1 : 0,
-      uLeak: k.leak, uLeakHue: k.leakHue, uDust: k.dust, uScratch: k.scratch,
-      uGrainAmt: k.grain, uGrainCells: 640 / Math.max(k.grainSize, 0.3), uGrainCol: k.grainCol, uGrainResp: k.grainResp,
+      uLeak: k.leak, uLeakOdds: k.leakOdds, uLeakHue: k.leakHue, uDust: k.dust, uScratch: k.scratch,
+      uGrainAmt: k.grain, uGrainCells: 1000 / Math.max(k.grainSize, 0.3), uGrainCol: k.grainCol, uGrainResp: k.grainResp,
       uChroma: k.chroma, uBits: k.bits, uGel: k.gel, uGelA: k.gelA, uGelB: k.gelB, uGelDir: [0.82, 0.57],
     })
     let img = filmTo

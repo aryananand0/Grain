@@ -10,7 +10,8 @@ import { newRecipe } from '../engine/recipe'
 import type { CameraProfile, ColorModel, Fx, Optics, RGB, StampStyle } from '../engine/types'
 import { developNow, enqueue } from '../media/darkroom'
 import { fail, say, useApp } from '../state/app'
-import { useSettings } from '../state/settings'
+import { STAMPS } from '../engine/types'
+import { asSetUp, useSettings } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
 import { Chips, Sheet, useSeen } from '../ui/kit'
 import { sampleSource, SCENES, sceneFor, setOwnSample, useSample } from '../ui/samples'
@@ -24,7 +25,7 @@ const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b)
 
 function start(id?: string, from?: string): CameraProfile {
   if (id) return structuredClone(cameraById(id))
-  const base = structuredClone(cameraById(from ?? 'porto400'))
+  const { films: _, film: __, finds: ___, ...base } = structuredClone(asSetUp(cameraById(from ?? 'porto400')))
   return {
     ...base, id: newCameraId(), family: 'custom', custom: true,
     name: from ? `${base.name} copy`.slice(0, 40) : 'My camera',
@@ -193,7 +194,7 @@ function Bench({ id, from }: { id?: string; from?: string }) {
       </div>
 
       <div className="group"><h3>Border</h3><Chips label="Border" value={d.frame ?? 'none'} onChange={(frame) => up({ frame })} options={FRAMES.map((x) => ({ id: x.id, name: x.name }))} /></div>
-      <div className="group"><h3>Date stamp</h3><Chips<StampStyle> label="Date stamp" value={d.stamp ?? 'none'} onChange={(stamp) => up({ stamp })} options={[{ id: 'none', name: 'None' }, { id: 'led', name: 'Quartz date' }, { id: 'led-mdy', name: 'Quartz, month first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} /></div>
+      <div className="group"><h3>Date stamp</h3><Chips<StampStyle> label="Date stamp" value={d.stamp ?? 'none'} onChange={(stamp) => up({ stamp })} options={[{ id: 'none', name: 'None' }, ...STAMPS]} /></div>
 
       <div className="group"><h3>Body</h3>
         <div className="row pad" style={{ gap: 14, paddingBottom: 12 }}>

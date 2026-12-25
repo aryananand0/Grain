@@ -1,4 +1,4 @@
-import type { BodyShape, CameraProfile } from '../engine/types'
+import { STAMPS, type BodyShape, type CameraProfile } from '../engine/types'
 
 /** Structural check for built-in and imported cameras. Returns human-readable problems. */
 export function validateCamera(p: unknown): string[] {
@@ -32,9 +32,9 @@ export function validateCamera(p: unknown): string[] {
   return e
 }
 
-const COLOR = ['ev', 'balance', 'mix', 'contrast', 'shift', 'toe', 'shoulder', 'black', 'white', 'sat', 'satShadow', 'satHigh', 'purity', 'density', 'hues', 'shadowTint', 'midTint', 'highTint', 'mono', 'infrared']
+const COLOR = ['ev', 'balance', 'mix', 'contrast', 'shift', 'toe', 'shoulder', 'black', 'white', 'sat', 'satShadow', 'satHigh', 'purity', 'skin', 'density', 'hues', 'shadowTint', 'midTint', 'highTint', 'mono', 'infrared']
 const OPTICS = ['distort', 'fisheye', 'ca', 'soft', 'softEdge', 'sharp', 'radius', 'vignette', 'flash']
-const FX = ['halation', 'halationTint', 'bloom', 'diffuse', 'leak', 'leakHue', 'dust', 'scratch', 'smear', 'chromaNoise', 'bits', 'weave', 'flicker']
+const FX = ['halation', 'halationTint', 'bloom', 'diffuse', 'leak', 'leakOdds', 'leakHue', 'dust', 'scratch', 'smear', 'chromaNoise', 'bits', 'weave', 'flicker']
 const TAPE = ['luma', 'chroma', 'bleed', 'jitter', 'tracking', 'noise', 'headSwitch', 'dropout', 'scanline', 'ring', 'lines']
 export const SHAPES: BodyShape[] = ['compact', 'slr', 'rangefinder', 'disposable', 'digicam', 'folding', 'instant', 'cine', 'super8', 'camcorder', 'tlr', 'toy', 'diver', 'medium', 'phone']
 
@@ -57,7 +57,7 @@ export function sanitizeCamera(x: unknown): CameraProfile {
     ...(typeof c.fps === 'number' ? { fps: inRange(c.fps, 6, 60, 24) } : {}),
     ...(typeof c.frame === 'string' ? { frame: c.frame.slice(0, 40) } : {}),
     ...(typeof c.aspect === 'string' && /^\d+(\.\d+)?:\d+(\.\d+)?$/.test(c.aspect) ? { aspect: c.aspect } : {}),
-    ...(['none', 'led', 'led-mdy', 'digicam', 'camcorder'].includes(c.stamp as string) ? { stamp: c.stamp } : {}),
+    ...((c.stamp === 'none' || STAMPS.some((s) => s.id === c.stamp)) ? { stamp: c.stamp } : {}),
     body: { shape: SHAPES.includes(c.body.shape) ? c.body.shape : 'compact', shell: c.body.shell, grip: c.body.grip, accent: c.body.accent },
     suits: { light: inRange(s.light, 0, 1, 0.5), contrast: inRange(s.contrast, 0, 1, 0.5), color: inRange(s.color, 0, 1, 0.5), warmth: inRange(s.warmth, -1, 1, 0) },
     ...(typeof c.lutId === 'string' ? { lutId: c.lutId.slice(0, 80), lutMix: inRange(c.lutMix, 0, 1, 1) } : {}),

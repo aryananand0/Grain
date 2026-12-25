@@ -87,12 +87,11 @@ export const SLIDE: CameraProfile[] = [
     frame: 'slide', body: { shape: 'rangefinder', shell: '#8a7a63', grip: '#3a2d24', accent: '#e07a3f' }, suits: { light: 0.62, contrast: 0.5, color: 0.45, warmth: 0.5 },
   },
   {
-    id: 'sixbyseven', name: 'Six by Seven', family: 'slide', inspired: 'medium-format colour negative',
-    note: 'The big negative. Barely any grain, liquid transitions and a calm, expensive palette.',
-    color: { ev: -0.26, contrast: [1.02, 1.0, 0.94], toe: 1.45, shoulder: 1.35, sat: 0.84, satHigh: 0.89, density: 0.46, black: [0.03, 0.032, 0.036], white: [0.995, 0.985, 0.965],
-      hues: { r: [4, 1.0, 0], o: [2, 1.02, 0.01], y: [-4, 0.92, 0], g: [-18, 0.7, -0.015], c: [6, 0.7, 0], b: [-2, 0.7, -0.01] }, shadowTint: [130, 0.01], highTint: [72, 0.024] },
+    id: 'sixbyseven', name: 'Six by Seven', family: 'slide', inspired: 'medium-format colour negative', finds: 's 67 pentax 67',
+    note: 'The big negative. Barely any grain, liquid transitions, deep quiet skies and true skin.',
+    color: { ev: -0.046, contrast: [1.007, 0.903, 1.042], shift: [-0.021, 0, 0.002], toe: 2.298, shoulder: 2.07, purity: 0.75, sat: 0.95, satHigh: 0.979, satShadow: 0.927, density: 0.228, skin: 0.7, black: [0, 0, 0.024], white: [0.965, 0.962, 0.972], hues: { r: [0.7, 0.99, 0.002], o: [-4, 1.02, -0.008], y: [-5.1, 0.96, -0.02], g: [4.6, 0.93, 0.005], c: [0.6, 1.02, 0], m: [-0.1, 0.98, 0] } },
     grain: { amount: 0.09, size: 0.6, color: 0.5, response: [1, 1, 0.3] }, optics: { vignette: 0.12, sharp: 0.16, softEdge: 0.1 }, fx: { bloom: 0.1, halation: 0.05 },
-    aspect: '6:7', body: { shape: 'medium', shell: '#232120', grip: '#4b2f20', accent: '#d6c3a0' }, suits: { light: 0.6, contrast: 0.4, color: 0.45, warmth: 0.1 },
+    frame: 'roll', aspect: '6:7', body: { shape: 'medium', shell: '#232120', grip: '#4b2f20', accent: '#d6c3a0' }, suits: { light: 0.6, contrast: 0.4, color: 0.45, warmth: 0.1 },
   },
   {
     id: 'editorial', name: 'Editorial', family: 'slide', inspired: 'soft beauty lighting on 120 film',

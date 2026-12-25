@@ -2,7 +2,7 @@
 
 # Grain
 
-Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 72 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
+Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 81 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
 
 There is no account, no server and no purchase. Every picture and video is processed on the phone and stays there.
 
@@ -18,7 +18,7 @@ A recording of the app in Chromium, with a sample photograph standing in for the
 
 ### Shoot
 
-Photo, video, double exposure, half frame, photo booth, 3D wiggle, burst and timer. Controls open under the viewfinder, so the picture never moves.
+Photo, video, double exposure, half frame, four-picture action, photo booth, 3D wiggle, burst and timer. Some cameras take more than one film, and each remembers its film and how often light leaks in. Controls open under the viewfinder, so the picture never moves.
 
 <table>
   <tr>
@@ -30,7 +30,7 @@ Photo, video, double exposure, half frame, photo booth, 3D wiggle, burst and tim
 
 ### Choose or build a camera
 
-The best cameras come first, disposables among them, and More opens all 82. Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
+The best cameras come first, disposables among them, and More opens all 91. Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
 
 <table>
   <tr>
@@ -56,10 +56,12 @@ Swap the camera, light, effects, lens, frame or crop at any time. You can also t
 
 <img src="docs/images/looks.jpg" alt="Eight photographs developed by eight different cameras">
 
+Coming from Dazz Cam? Search for the camera you know, such as D Exp or FQS. [How each one compares](docs/feature-parity.md)
+
 <details>
-<summary>All 82 cameras and recipes</summary>
+<summary>All 91 cameras and recipes</summary>
 <br>
-<img src="docs/images/cameras.jpg" alt="Portraits of all 82 cameras and recipes with their names">
+<img src="docs/images/cameras.jpg" alt="Portraits of all 91 cameras and recipes with their names">
 </details>
 
 The camera portraits are original 3D models, built and rendered by code in [`scripts/art`](scripts/art).
@@ -81,7 +83,7 @@ flowchart LR
 ```
 
 - **One engine for everything.** The viewfinder, thumbnails, exports and video all use the same WebGL 2 shaders, so the picture you save matches the one you saw.
-- **Film as numbers.** Each film is a set of tone curves, layer sensitivities and hue shifts, worked out once into a 33 × 33 × 33 colour table. No look was copied from another app or extracted from a preset.
+- **Film as numbers.** Each film is a set of tone curves, layer sensitivities and hue shifts, worked out once into a 33 × 33 × 33 colour table. Some were tuned until they matched before and after photographs that people had published, and the [comparison](docs/feature-parity.md) says how close each one came. No code, colour table or artwork was taken from another app.
 - **Nothing is destroyed.** The gallery stores your original and a small recipe. Grain and dust come from a stored seed, so a picture develops the same way every time.
 - **Private by construction.** The site's [security policy](vercel.json) blocks connections to any other server. Pictures live in the browser's storage on the phone.
 - **Honest controls.** Safari does not give web pages ISO, shutter speed or focus, so Grain does not show them. [What a web app cannot do](docs/feature-parity.md)
@@ -129,7 +131,7 @@ Built with React, TypeScript, Vite, WebGL 2, Zustand, Dexie and Motion.
 
 ## Credits
 
-**Photographs.** All CC0, from Wikimedia Commons: "Stockholm man with headphones" by Yingchou Han, "Girl with Afro 2" by William Stitt, "Woman eating at counter" by Guillaume Bolduc, "Kimono-clad woman with flowers in hair" by Alexandre Chambon, "Vintage Havanna" by David Braud, "Kayaks on a mountain lake" by Matheus Bandoch, "Storefronts at night" by Mac Glassford, "Taxi car in an urban area of Tsim Sha Tsui" by Dan Riñon, "Facade view of buildings" by Marius Badstuber, and "Beach Picnic" by Scott Webb. The tests also use a cat by Stefan van der Walt (CC0) and a portrait by NASA (public domain).
+**Photographs.** All CC0, from Wikimedia Commons: "Stockholm man with headphones" by Yingchou Han, "Girl with Afro 2" by William Stitt, "Woman eating at counter" by Guillaume Bolduc, "Kimono-clad woman with flowers in hair" by Alexandre Chambon, "Vintage Havanna" by David Braud, "Kayaks on a mountain lake" by Matheus Bandoch, "Storefronts at night" by Mac Glassford, "Taxi car in an urban area of Tsim Sha Tsui" by Dan Riñon, "Facade view of buildings" by Marius Badstuber, and "Beach Picnic" by Scott Webb. The comparison sheets use more CC0 photographs, credited [beside them](docs/feature-parity.md#sources). The tests also use a cat by Stefan van der Walt (CC0) and a portrait by NASA (public domain).
 
 **Typefaces.** Archivo and VT323, SIL Open Font License.
 

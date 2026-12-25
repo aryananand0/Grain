@@ -3,6 +3,7 @@ import { GELS, type Gear, type GearId } from '../engine/recipe'
 import { Dial } from './kit'
 
 export const GEAR: { id: GearId; name: string; note: string }[] = [
+  { id: 'flash', name: 'Flash look', note: 'A bright middle and a dark room, simulated. The real light is the flash button.' },
   { id: 'diffusion', name: 'Mist', note: 'Lights glow and contrast drops' },
   { id: 'star', name: 'Star', note: 'Six points on small bright lights' },
   { id: 'anamorphic', name: 'Anamorphic', note: 'Horizontal blue flare from bright lights' },

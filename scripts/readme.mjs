@@ -49,7 +49,7 @@ async function stills() {
     const noGrain = { grain: 0, chroma: 0, dust: 0, scratch: 0 }, noGlow = { hal: 0, bloom: 0, diffuse: 0, star: 0, ana: 0, smear: 0 }
     const steps = [{ ...noGlow, ...noGrain, intensity: 0, ca: 0, distort: 0, soft: 0, softEdge: 0, sharp: 0, vignette: 0 }, { ...noGrain, intensity: 0 }, noGrain, {}]
     const stages = steps.map((s) => url(draw('neon800', 'night', W * 2, H * 2, (l) => ({ ...l, ...s }), { zoom: 2.1, x: 0.12, y: -0.12 })))
-    const looks = [['porto400', 'garden'], ['neon800', 'night'], ['rosewater', 'diner'], ['square600', 'picnic'], ['delta32', 'portrait'], ['aero', 'lake'], ['deepend', 'street'], ['vhs', 'city']]
+    const looks = [['overdue400', 'garden'], ['neon800', 'night'], ['rosewater', 'diner'], ['square600', 'picnic'], ['delta32', 'portrait'], ['weekender', 'lake'], ['festa27', 'street'], ['vhs', 'city']]
     return { stages, looks: looks.map(([id, ph]) => ({ name: LIBRARY.find((k) => k.id === id).name, note: LIBRARY.find((k) => k.id === id).inspired, url: url(draw(id, ph, 640, 800)) })), all: LIBRARY.map((k) => [k.id, k.name]) }
   }, Object.fromEntries(['garden', 'night', 'flash', 'picnic', 'portrait', 'lake', 'street', 'city', 'diner'].map((n) => [n, data(`public/samples/${n}.jpg`, 'jpeg')])))
   await server.close()
@@ -62,7 +62,7 @@ async function stills() {
     ${[['01-camera', 700, 160], ['10-collection', 1052, 84], ['22-studio', 1404, 160]].map(([n, x, y]) => `<img src="${shot(n)}" style="position:absolute;left:${x}px;top:${y}px;width:328px;border-radius:30px;box-shadow:0 26px 50px #0005">`).join('')}</main>`)
   await page('stages', 1720, `<main style="width:1720px;padding:36px;background:#1a1a1a;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;font:600 36px Archivo">${['Original', 'Lens and glow', 'Film colour', 'Grain'].map((t, i) => `<div><img src="${made.stages[i]}" style="width:100%;margin-bottom:14px">${t}</div>`).join('')}</main>`, 88)
   await page('looks', 1800, `<main style="width:1800px;padding:36px;background:#1a1a1a;display:grid;grid-template-columns:repeat(4,1fr);gap:34px 24px">${made.looks.map((l) => `<div><img src="${l.url}" style="width:100%"><div style="font:600 31px Archivo;margin-top:14px">${l.name}</div></div>`).join('')}</main>`)
-  await page('cameras', 1800, `<main style="width:1800px;padding:30px;display:grid;grid-template-columns:repeat(9,1fr);gap:14px 6px">${made.all.map(([id, n]) => `<div style="text-align:center;font-size:20px"><img src="${art(id)}" style="width:100%">${n}</div>`).join('')}</main>`)
+  await page('cameras', 1500, `<main style="width:1500px;padding:30px;display:grid;grid-template-columns:repeat(7,1fr);gap:14px 6px">${made.all.map(([id, n]) => `<div style="text-align:center;font-size:20px"><img src="${art(id)}" style="width:100%">${n}</div>`).join('')}</main>`)
   for (const [n, out] of [['01-camera', 'camera'], ['02-camera-light', 'light'], ['06-camera-video', 'video'], ['10-collection', 'collection'], ['13-detail', 'detail'], ['20-gallery', 'gallery'], ['22-studio', 'studio'], ['24-compare', 'compare'], ['16-creator', 'creator']])
     await page(out, 590, `<main style="width:590px"><img src="${shot(n)}" width="590"></main>`)
   await b.close()

@@ -24,12 +24,14 @@ function Toast() {
   return <AnimatePresence>{toast && <motion.div key={toast.id} role={toast.tone === 'error' ? 'alert' : 'status'} className={`toast ${toast.tone === 'error' ? 'error' : ''}`} style={{ x: '-50%' }} onClick={hush} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: 0.22 }}>{toast.text}</motion.div>}</AnimatePresence>
 }
 
-/** New versions download in the background and wait. Nothing reloads until you ask, and never during a capture or recording. */
+/** New versions download in the background and wait. Nothing reloads while you use the app unless you ask. */
 function Update() {
   const busy = useApp((s) => s.busy)
   const editing = useApp((s) => s.editing)
   const reg = useRef<ServiceWorkerRegistration | undefined>(undefined)
   const { needRefresh: [ready, setReady], updateServiceWorker } = useRegisterSW({ onRegisteredSW: (_u, r) => { reg.current = r } })
+  // Dismissed or missed last time: a version that was already waiting when the app opened goes in at once, before anything has begun.
+  useEffect(() => { if (ready && !busy && !editing && performance.now() < 4000) void updateServiceWorker(true) }, [ready]) // eslint-disable-line
   useEffect(() => {
     const check = () => { if (document.visibilityState === 'visible' && navigator.onLine) void reg.current?.update().catch(() => {}) }
     document.addEventListener('visibilitychange', check)

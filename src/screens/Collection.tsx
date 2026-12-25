@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeftRight, ChevronDown, Copy, Heart, Pencil, Plus, Search, Share, Trash2, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { BEST, FAMILIES, LIBRARY } from '../cameras'
-import { cameraById, forgetCamera, PLAIN } from '../cameras/registry'
+import { cameraById, forgetCamera, PLAIN, withFilm } from '../cameras/registry'
 import { exportCamera, importCameraFile } from '../cameras/exchange'
 import { db } from '../db/db'
 import { filmCurve } from '../engine/color'
@@ -11,6 +11,7 @@ import { shareFiles } from '../media/share'
 import { fail, say, useApp } from '../state/app'
 import { useSettings } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
+import { FilmPicker } from '../ui/Films'
 import { Home } from '../ui/Home'
 import { Chips, Sheet, useSeen } from '../ui/kit'
 import { renderSample, SCENES, sceneFor, setOwnSample, useSample } from '../ui/samples'
@@ -20,7 +21,8 @@ const show = (id: string) => useApp.getState().open({ kind: 'camera', id })
 /** A camera standing in front of a picture it took. */
 export const Tile = memo(function Tile({ c, fav, current, scene }: { c: CameraProfile; fav: boolean; current: boolean; scene: string | null }) {
   const [ref, seen] = useSeen<HTMLButtonElement>('500px')
-  const url = useSample(c, scene ?? sceneFor(c), 560, '4:5', seen)
+  const film = useSettings((s) => s.setup[c.id]?.film)
+  const url = useSample(withFilm(c, film), scene ?? sceneFor(c), 560, '4:5', seen)
   return (
     <button ref={ref} className="tile" onClick={() => show(c.id)} aria-label={`${c.name}${fav ? ', favourite' : ''}${current ? ', loaded' : ''}`}>
       {url ? <img className="photo" src={url} alt="" decoding="async" /> : <div className="photo" />}
@@ -68,7 +70,7 @@ export function CollectionScreen({ active }: { active: boolean }) {
   const hits = useMemo(() => {
     const w = q.trim().toLowerCase()
     if (!w) return null
-    return [...made, ...LIBRARY].filter((c) => `${c.name} ${c.inspired} ${c.note} ${FAMILIES.find((f) => f.id === c.family)?.name ?? 'yours'}`.toLowerCase().includes(w))
+    return [...made, ...LIBRARY].filter((c) => `${c.name} ${c.inspired} ${c.finds ?? ''} ${c.films?.map((f) => f.name).join(' ') ?? ''} ${c.note} ${FAMILIES.find((f) => f.id === c.family)?.name ?? 'yours'}`.toLowerCase().includes(w))
   }, [q, made])
   if (!mounted) return null
   const known = (l: string[]) => l.map(cameraById).filter((c, i) => c.id === l[i])
@@ -184,7 +186,9 @@ function CameraPage({ id }: { id: string }) {
   const close = () => useApp.getState().open(null)
   const { favorites, toggleFavorite, pickCamera, camera } = useSettings()
   useApp((s) => s.camerasRev)
-  const c = cameraById(id)
+  const film = useSettings((s) => s.setup[id]?.film)
+  const c = withFilm(cameraById(id), film)
+  const setUp = useSettings((s) => s.setUp)
   const [scene, setScene] = useState(sceneFor(c))
   const [own, setOwn] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
@@ -208,6 +212,7 @@ function CameraPage({ id }: { id: string }) {
         <p className="dim" style={{ marginTop: 5 }}>{c.custom ? c.inspired : `Inspired by ${c.inspired}`}</p>
         <p style={{ marginTop: 12, maxWidth: '44ch', fontSize: 17, lineHeight: 1.45, textWrap: 'pretty' }}>{c.note}</p>
       </div>
+      {c.films && !c.custom && <div style={{ paddingTop: 14 }}><FilmPicker camera={c} value={film} onPick={(f) => setUp(id, { film: f })} /></div>}
       <div style={{ paddingTop: 22 }}>
         <Wipe before={plain} after={after} />
         <div className="scenes" style={{ paddingTop: 8 }} role="group" aria-label="Sample pictures">

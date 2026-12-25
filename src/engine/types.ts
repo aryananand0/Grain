@@ -24,6 +24,8 @@ export interface ColorModel {
   satHigh?: number
   /** How well bright and deep colours keep their hue through the curves. 0 = three independent layers. */
   purity?: number
+  /** 0..1: keeps skin of every depth inside a natural range of hue and colour, whatever the cast does to the rest. */
+  skin?: number
   /** Subtractive colour: how much saturated colours darken. */
   density?: number
   /** Per hue: [shift in degrees, saturation multiplier, lightness offset]. */
@@ -83,6 +85,8 @@ export interface Fx {
   bloom?: number
   diffuse?: number
   leak?: number
+  /** Share of frames that get the camera's own leak, 0..1. 1 = every frame. */
+  leakOdds?: number
   leakHue?: number
   dust?: number
   scratch?: number
@@ -122,6 +126,18 @@ export interface Suits {
   warmth: number
 }
 
+/** One of several films a camera can hold. The first is what it ships loaded with; anything left out follows the camera. */
+export interface Film {
+  id: string
+  name: string
+  note: string
+  /** Colours of the can. */
+  can: [string, string]
+  color: ColorModel
+  grain?: Partial<Grain>
+  fx?: Fx
+}
+
 export interface CameraProfile {
   id: string
   name: string
@@ -145,9 +161,17 @@ export interface CameraProfile {
   lutId?: string
   lutMix?: number
   custom?: boolean
+  films?: Film[]
+  /** Set on a profile that has another film than its first loaded. */
+  film?: string
+  /** Other words people search for. Never shown. */
+  finds?: string
 }
 
-export type StampStyle = 'none' | 'led' | 'led-mdy' | 'digicam' | 'camcorder'
+export type StampStyle = 'none' | 'led' | 'led-mdy' | 'dots' | 'print' | 'digicam' | 'camcorder'
+export const STAMPS: { id: StampStyle; name: string }[] = [
+  { id: 'led-mdy', name: 'Segments' }, { id: 'dots', name: 'Dots' }, { id: 'print', name: 'Rounded' }, { id: 'led', name: 'Segments, year first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' },
+]
 
 export interface Lut3D {
   size: number

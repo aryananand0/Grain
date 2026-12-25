@@ -1,12 +1,12 @@
+import { MONO, SLIDE } from './mono-slide'
 import type { CameraProfile, Tape } from '../engine/types'
 
 export const DIGITAL: CameraProfile[] = [
   {
-    id: 'pico', name: 'Pico 4', family: 'digital', inspired: 'early-2000s CCD compacts',
-    note: 'Four megapixels of CCD. Dense cyan skies, pink skin, crunchy edges and smear off bright lamps.',
-    color: { ev: -0.02, contrast: [1.2, 1.18, 1.18], toe: 2.3, shoulder: 3.6, sat: 1.2, satHigh: 0.93, density: 0.3, black: [0.02, 0.022, 0.034], white: [1, 1, 0.99],
-      hues: { r: [-10, 1.14, 0], o: [-10, 1.0, 0.015], y: [4, 1.05, 0], g: [-4, 0.98, 0], c: [-6, 1.2, -0.01], b: [-14, 1.18, -0.01] }, shadowTint: [255, 0.012] },
-    grain: { amount: 0.08, size: 1.2, color: 0.8, response: [1.3, 0.7, 0.2] }, optics: { soft: 0.3, sharp: 0.62, radius: 0.0013, ca: 0.25, vignette: 0.1 }, fx: { smear: 0.35, chromaNoise: 0.2, bloom: 0.08 },
+    id: 'pico', name: 'Pico 4', family: 'digital', inspired: 'early-2000s CCD compacts', finds: 'ccd r ccd',
+    note: 'Four megapixels of CCD. Cyan skies, olive shadows, rich reds and smear off bright lamps.',
+    color: { ev: -0.9, contrast: [1.547, 1.569, 1.527], shift: [-0.19, 0, -0.127], toe: 1, shoulder: 4.964, purity: 0.75, sat: 1.097, satHigh: 0.964, satShadow: 0.819, density: 0.28, skin: 0.7, black: [0.019, 0.012, 0.008], white: [1, 0.987, 1], shadowTint: [136, 0.002], midTint: [353, 0.007], highTint: [334, 0.002], hues: { r: [0.4, 0.96, 0.003], o: [2.5, 0.95, 0.001], y: [-2.9, 1.05, -0.009], g: [-5.2, 0.89, -0.017], c: [-6.5, 1.02, 0.008], b: [-4.6, 1.23, 0.009], m: [0.6, 0.99, 0.001] } },
+    grain: { amount: 0.08, size: 1.2, color: 0.8, response: [1.3, 0.7, 0.2] }, optics: { soft: 0.18, sharp: 0.32, radius: 0.0013, ca: 0.25, vignette: 0.1 }, fx: { smear: 0.35, chromaNoise: 0.2, bloom: 0.08 },
     stamp: 'digicam', aspect: '3:4', body: { shape: 'digicam', shell: '#b9bdc2', grip: '#8d9297', accent: '#2b6cb0' }, suits: { light: 0.55, contrast: 0.55, color: 0.55, warmth: -0.1 },
   },
   {
@@ -18,24 +18,28 @@ export const DIGITAL: CameraProfile[] = [
     stamp: 'digicam', aspect: '3:4', body: { shape: 'digicam', shell: '#e79ac0', grip: '#c56a98', accent: '#f5f3ff' }, suits: { light: 0.35, contrast: 0.5, color: 0.5, warmth: 0 },
   },
   {
-    id: 'pocket5', name: 'Pocket 5', family: 'digital', inspired: 'mid-2000s pocket digitals',
-    note: 'Everyday JPEGs. Warm auto white balance, clipped skies and heavy in-camera sharpening.',
-    color: { ev: 0.1, balance: [1.05, 1, 0.93], contrast: [1.12, 1.1, 1.08], toe: 2.0, shoulder: 4.5, sat: 1.12, density: 0.1, black: [0.026, 0.026, 0.026], white: [1, 1, 0.985],
-      hues: { r: [2, 1.12, 0], o: [2, 1.12, 0.01], y: [-2, 1.05, 0], g: [-10, 1.1, 0], b: [-4, 1.02, 0] } },
+    id: 'pocket5', name: 'Pocket 5', family: 'digital', inspired: 'mid-2000s pocket digitals', finds: 'fxn r',
+    note: 'Everyday JPEGs on a cold white balance: steel-blue shade, bright skies and heavy sharpening.',
+    color: { balance: [0.95, 1, 1.09], ev: -0.193, contrast: [1.172, 1.086, 1.097], shift: [0.008, 0, 0.163], toe: 2.046, shoulder: 2.032, purity: 0.75, sat: 1.096, satHigh: 1.032, satShadow: 0.92, density: 0.256, skin: 0.7, black: [0, 0, 0.002], white: [0.955, 0.985, 1], hues: { r: [-2.5, 1.02, 0.028], o: [-0, 1.03, 0.007], g: [-1.2, 0.97, 0.005], b: [-2.5, 1.11, -0.05], p: [-1.3, 0.99, 0.002] } },
     grain: { amount: 0.05, size: 1, color: 0.9, response: [1.2, 0.8, 0.2] }, optics: { soft: 0.36, sharp: 0.85, radius: 0.0012, ca: 0.4, vignette: 0.08 }, fx: { chromaNoise: 0.16, bloom: 0.04 },
     aspect: '3:4', body: { shape: 'digicam', shell: '#5b6066', grip: '#3c4045', accent: '#d2d6da' }, suits: { light: 0.6, contrast: 0.45, color: 0.5, warmth: 0.2 },
   },
   {
-    id: 'compact07', name: "Compact '07", family: 'digital', inspired: 'premium 1/1.7-inch CCD compacts',
-    note: 'The enthusiast pocket camera. Film-like CCD colour, deep greens and restrained noise.',
-    color: { ev: 0.04, contrast: [1.24, 1.24, 1.24], shift: [-0.02, 0, 0.05], toe: 2.0, shoulder: 2.8, sat: 1.1, satHigh: 0.96, density: 0.36, black: [0.018, 0.018, 0.02], white: [0.985, 0.995, 1],
-      hues: { r: [0, 1.16, -0.01], o: [0, 1.05, 0], y: [-6, 1, 0], g: [-12, 1.14, -0.025], c: [0, 1.04, -0.01], b: [8, 1.02, -0.02] }, highTint: [230, 0.006], shadowTint: [150, 0.008] },
+    id: 'compact07', name: "Compact '07", family: 'digital', inspired: 'premium 1/1.7-inch CCD compacts', finds: 'grd r',
+    note: 'The enthusiast pocket camera, metered for the highlights. Midnight skies, silver clouds and shadows that go under.',
+    color: { ev: -0.894, contrast: [1.174, 1.296, 1.181], shift: [0.171, 0, 0.179], toe: 1.961, shoulder: 2.636, purity: 0.75, sat: 1.027, satHigh: 1.044, satShadow: 1.199, density: 0.7, skin: 0.7, black: [0.005, 0.008, 0], white: [0.987, 1, 0.942], shadowTint: [204, 0.005], midTint: [157, 0.005], highTint: [279, 0.008], hues: { r: [-0.1, 0.76, 0.04], o: [-8, 0.98, -0.022], y: [-1.1, 0.99, -0.002], g: [0.9, 0.99, 0], b: [-5.6, 1.27, -0.05], p: [-10.7, 0.89, -0.008] } },
     grain: { amount: 0.12, size: 0.85, color: 0.5, response: [1.2, 0.9, 0.3] }, optics: { sharp: 0.32, radius: 0.001, vignette: 0.12 }, fx: { chromaNoise: 0.07, smear: 0.1, bloom: 0.04 },
     aspect: '3:4', body: { shape: 'digicam', shell: '#242424', grip: '#151515', accent: '#b8955a' }, suits: { light: 0.6, contrast: 0.5, color: 0.5, warmth: 0.1 },
   },
   {
-    id: 'streetd', name: 'Street D', family: 'digital', inspired: 'Ricoh GR positive film mode',
+    id: 'streetd', name: 'Street D', family: 'digital', inspired: 'Ricoh GR positive film mode', finds: 'gr f',
     note: 'Snap-focus city camera. Hard contrast, inky corners, muted colour with teal undertones.',
+films: [
+      { id: 'positive', name: 'Positive', note: 'The house colour: hard, muted and teal underneath.', can: ['#1f1f1f', '#4d8f8a'], color: { ev: -0.1, contrast: [1.38, 1.34, 1.28], toe: 2.1, shoulder: 2.2, sat: 0.86, satHigh: 0.91, density: 0.46, black: [0.012, 0.018, 0.022], white: [0.99, 0.985, 0.955],
+      hues: { r: [2, 1.22, -0.01], o: [2, 1, 0], y: [-8, 0.92, 0], g: [14, 0.62, -0.02], c: [0, 1, -0.01], b: [-14, 0.9, -0.02] }, shadowTint: [205, 0.013], highTint: [85, 0.012] } },
+      { id: 'velvet', name: 'Velvet', note: 'Slide-like. Dense reds and greens for landscapes.', can: ['#6d2f8f', '#3c9a55'], color: SLIDE.find((c) => c.id === 'velour50')!.color },
+      { id: 'mono', name: 'Mono', note: 'Black and white with long, clean mid-tones.', can: ['#8d8d8d', '#1d1d1d'], color: MONO.find((c) => c.id === 'acre100')!.color, grain: { amount: 0.24 } },
+    ],
     color: { ev: -0.1, contrast: [1.38, 1.34, 1.28], toe: 2.1, shoulder: 2.2, sat: 0.86, satHigh: 0.91, density: 0.46, black: [0.012, 0.018, 0.022], white: [0.99, 0.985, 0.955],
       hues: { r: [2, 1.22, -0.01], o: [2, 1, 0], y: [-8, 0.92, 0], g: [14, 0.62, -0.02], c: [0, 1, -0.01], b: [-14, 0.9, -0.02] }, shadowTint: [205, 0.013], highTint: [85, 0.012] },
     grain: { amount: 0.2, size: 0.9, color: 0.2, response: [0.9, 1, 0.4] }, optics: { sharp: 0.45, radius: 0.001, vignette: 0.42 }, fx: { bloom: 0.03 },
@@ -76,7 +80,7 @@ export const VIDEO: CameraProfile[] = [
   {
     id: 'hi8', name: 'Holiday 8', family: 'video', inspired: 'Hi8 camcorders',
     note: 'Family holidays, 1994. Sharper than VHS, with candy colour, violet shadows and steady tracking.',
-    color: { shadowTint: [285, 0.024], shift: [0.02, -0.04, 0.08], ev: 0.1, balance: [1.05, 1, 0.94], contrast: [1.06, 1.02, 1.0], toe: 1.6, shoulder: 2.8, sat: 1.2, black: [0.06, 0.055, 0.085], white: [0.99, 0.97, 0.985],
+    color: { shadowTint: [285, 0.024], shift: [0.02, -0.04, 0.08], ev: 0.1, balance: [1.05, 1, 0.94], contrast: [1.06, 1.02, 1.0], toe: 1.6, shoulder: 2.8, sat: 1.272, black: [0.06, 0.055, 0.085], white: [0.99, 0.97, 0.985],
       hues: { r: [-2, 1.16, 0], o: [0, 1.1, 0], g: [-6, 0.92, 0], b: [-8, 0.95, 0] }, highTint: [330, 0.01] },
     grain: { amount: 0, size: 1, color: 0, response: [1, 1, 1] }, optics: { soft: 0.2, radius: 0.0016, vignette: 0.06 }, fx: { bloom: 0.14, smear: 0.4 },
     tape: tape({ luma: 400, chroma: 62, bleed: 0.8, jitter: 0.35, tracking: 0.12, noise: 0.45, headSwitch: 0.5, dropout: 0.35, scanline: 0.7, ring: 0.45 }), fps: 30, stamp: 'camcorder', aspect: '3:4',
@@ -134,10 +138,10 @@ export const EXPERIMENTAL: CameraProfile[] = [
     body: { shape: 'slr', shell: '#c7d23b', grip: '#1c2350', accent: '#1f2f8f' }, suits: { light: 0.6, contrast: 0.45, color: 0.55, warmth: 0 },
   },
   {
-    id: 'aero', name: 'Red Canopy', family: 'experimental', inspired: 'false-colour infrared film',
-    note: 'Foliage turns crimson. An estimate from green light: phone cameras block real infrared.',
-    color: { infrared: 1, ev: -0.06, contrast: [1.16, 1.14, 1.1], toe: 1.9, shoulder: 1.8, sat: 1.32, satHigh: 0.96, density: 0.2, black: [0.022, 0.02, 0.045], white: [1, 0.98, 0.965],
-      hues: { r: [-12, 1.25, 0], o: [-26, 1.05, 0], y: [-30, 0.8, 0], g: [22, 0.42, 0], c: [8, 1.0, 0], b: [-10, 1.05, 0] } },
+    id: 'aero', name: 'Red Canopy', family: 'experimental', inspired: 'false-colour infrared film', finds: 'ir infrared',
+    note: 'Leaves turn crimson under teal skies, and people still look like people. An estimate: phone cameras block real infrared.',
+    color: { infrared: 1, ev: -0.1, contrast: [1.2, 1.18, 1.12], toe: 1.9, shoulder: 2, sat: 1.08, satHigh: 0.95, density: 0.3, skin: 0.8, black: [0.03, 0.026, 0.045], white: [0.98, 0.965, 0.975],
+      hues: { r: [-6, 1.05, 0], y: [-14, 0.8, 0], g: [10, 0.8, 0], c: [-4, 1.02, -0.02], b: [-20, 0.98, -0.02] }, highTint: [345, 0.006] },
     grain: { amount: 0.36, size: 1.2, color: 0.65, response: [1, 1, 0.5] }, optics: { vignette: 0.16 }, fx: { halation: 0.3, bloom: 0.2 },
     body: { shape: 'medium', shell: '#3c4136', grip: '#1d1f1a', accent: '#d4335a' }, suits: { light: 0.65, contrast: 0.45, color: 0.6, warmth: -0.2 },
   },
@@ -172,7 +176,7 @@ export const EXPERIMENTAL: CameraProfile[] = [
     body: { shape: 'slr', shell: '#6d4a8c', grip: '#2a1c38', accent: '#9fd8c8' }, suits: { light: 0.65, contrast: 0.45, color: 0.6, warmth: -0.1 },
   },
   {
-    id: 'plastic', name: 'Plastic 120', family: 'experimental', inspired: 'Holga and Diana toy cameras',
+    id: 'plastic', name: 'Plastic 120', family: 'experimental', inspired: 'Holga and Diana toy cameras', finds: 'hoga',
     note: 'A meniscus lens and a leaky back. Only the middle is in focus, and that is the point.',
     color: { ev: 0.1, contrast: [1.12, 1.06, 0.94], shift: [0.08, 0.06, -0.08], toe: 1.6, shoulder: 1.6, sat: 1.0, satHigh: 0.91, density: 0.22, black: [0.05, 0.05, 0.06], white: [0.99, 0.975, 0.885],
       hues: { r: [4, 1.1, 0], g: [-8, 0.85, 0], c: [-10, 1, 0], b: [-18, 0.92, 0] }, shadowTint: [190, 0.016], highTint: [92, 0.018] },

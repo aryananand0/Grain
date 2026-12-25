@@ -155,6 +155,19 @@ test('a neutral recipe gives back the original colours', async ({ page }) => {
   expect(d).toBeLessThan(2.5)
 })
 
+test('a wide-gamut iPhone photo keeps its colours on the way to the film', async ({ page }) => {
+  const url = 'data:image/png;base64,' + readFileSync('tests/fixtures/p3.png', 'base64')
+  await page.evaluate((u) => { (window as any).P3 = u }, url)
+  const got = await run(page, async (L) => {
+    const src = await L.decode(await (await fetch((window as any).P3)).blob())
+    const c = L.developNow({ src, w: src.width, h: src.height }, L.newRecipe({ camera: 'plain', profile: L.PLAIN, intensity: 0, seed: 1 }), { maxSide: 192 })
+    const d = L.pixels(c)
+    return [0, 1, 2, 3, 4, 5].map((i) => { const o = (16 * d.width + i * 32 + 16) * 4; return [...d.data.slice(o, o + 3)] })
+  })
+  const want = [[200, 80, 60], [60, 140, 70], [50, 90, 180], [214, 172, 140], [120, 82, 60], [128, 128, 128]]
+  got.forEach((c, i) => c.forEach((v: number, k: number) => expect(Math.abs(v - want[i][k]), `patch ${i}`).toBeLessThanOrEqual(4)))
+})
+
 test('an imported LUT is applied, and an identity LUT changes nothing', async ({ page }) => {
   const r = await run(page, async (L) => {
     const cube = (f: (r: number, g: number, b: number) => number[]) => { const o = ['LUT_3D_SIZE 9']; for (let b = 0; b < 9; b++) for (let g = 0; g < 9; g++) for (let r = 0; r < 9; r++) o.push(f(r / 8, g / 8, b / 8).join(' ')); return L.parseCube(o.join('\n')) }

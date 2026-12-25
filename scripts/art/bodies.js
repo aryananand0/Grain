@@ -81,7 +81,7 @@ const bodies = {
     const l = name(n, n.length > 9 ? 0.3 : 0.36, b.grip, -1.88, 1.05, z + 0.036, { weight: 750, width: 118 }); l.rotation.z = PI / 2; g.add(l)
     g.add(front(eye({ r: 0.62, len: 0.24, accent: '#2c2c2d' }), 0.05, H * 0.45, z - 0.06))
     g.add(flash(0.9, 0.52, 1.6, 1.28, z + 0.03), viewfinder(0.4, 0.3, 0.05, H - 0.33, z - 0.02))
-    g.add(name('27 exp', 0.2, b.shell, 1.6, 0.42, z + 0.036, { weight: 600 }))
+    g.add(name(`${/\b(24|27|36)$/.exec(n)?.[1] ?? 27} exp`, 0.2, b.shell, 1.6, 0.42, z + 0.036, { weight: 600 }))
     const wheel = ribbed(0.42, 0.14, M.plastic('#1d1d1e'), 34, 0.05); g.add(at(wheel, -1.55, H - 0.07, -0.2))
     g.add(button(0.2, 0.1, M.plastic(b.accent), 1.35, H - 0.01, 0.05))
     return g

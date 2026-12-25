@@ -61,6 +61,39 @@ test('double exposure stores both pictures; half-frame makes one sheet', async (
   expect(h.w).toBeGreaterThan(h.h)
 })
 
+test('action takes four quick pictures onto one frame', async ({ page }) => {
+  await page.getByRole('button', { name: 'Action', exact: true }).click()
+  await page.getByRole('button', { name: shutter }).click()
+  await count(page, 1)
+  const [a] = await rows(page)
+  expect(a.mode).toBe('action')
+  expect(a.w / a.h).toBeCloseTo(0.75, 1)
+})
+
+test('a film, a leak chance and a date style chosen for a camera go into its pictures and are remembered', async ({ page }) => {
+  await page.getByRole('button', { name: /Change camera$/ }).click()
+  await page.getByRole('group', { name: 'Cameras within reach' }).getByRole('button', { name: 'Overdue 400' }).click()
+  await page.getByRole('button', { name: shutter }).click()
+  await count(page, 1)
+  await page.getByRole('button', { name: 'Camera options' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Camera options' })
+  await expect(sheet.getByRole('radio', { name: 'Ember 400' })).toBeChecked()
+  await expect(sheet.getByRole('slider', { name: 'Chance of a light leak' })).toHaveValue('10')
+  await sheet.getByRole('radio', { name: 'Dune 100' }).click()
+  await sheet.getByRole('slider', { name: 'Chance of a light leak' }).fill('25')
+  await sheet.getByRole('radio', { name: 'Dots' }).click()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+  await page.getByRole('button', { name: shutter }).click()
+  await count(page, 2)
+  const [first, second] = (await rows(page)).sort((x, y) => x.takenAt - y.takenAt)
+  expect(first.recipe).toMatchObject({ camera: 'overdue400', stamp: 'led-mdy' })
+  expect(second.recipe).toMatchObject({ camera: 'overdue400', film: 'dune100', leaks: 0.25, stamp: 'dots' })
+  await page.reload()
+  await page.getByRole('button', { name: 'Camera options' }).click()
+  await expect(sheet.getByRole('radio', { name: 'Dune 100' })).toBeChecked()
+})
+
 test('the recording contains the film look and sound, not the raw camera', async ({ page }) => {
   // A black and white film on a colour scene: any colour left in the file would mean the raw feed was recorded.
   await page.evaluate(() => { const s = JSON.parse(localStorage['grain-settings']); s.state.camera = 'silver400'; s.state.stamp = 'none'; localStorage['grain-settings'] = JSON.stringify(s) }).catch(() => {})
@@ -128,8 +161,8 @@ test('works with no network after the first visit, including taking a picture', 
 test('the picker keeps the chosen camera in view, and swiping the finder changes it', async ({ page }) => {
   await page.getByRole('button', { name: /Change camera$/ }).click()
   const shelf = page.getByRole('group', { name: 'Cameras within reach' })
-  await shelf.getByRole('button', { name: 'Square 600' }).click()
-  await expect(page.getByRole('button', { name: 'About Square 600' })).toBeVisible()
+  await shelf.getByRole('button', { name: 'Minuet' }).click()
+  await expect(page.getByRole('button', { name: 'About Minuet' })).toBeVisible()
   await expect(shelf.locator('[aria-pressed=true]')).toBeInViewport()
   const f = (await page.locator('.finder').boundingBox())!
   await page.mouse.move(f.x + f.width * 0.3, f.y + 200); await page.mouse.down(); await page.mouse.move(f.x + f.width * 0.8, f.y + 200, { steps: 4 }); await page.mouse.up()

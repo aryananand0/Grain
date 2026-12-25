@@ -92,6 +92,8 @@ export function oklabToLin(L: number, a: number, b: number): RGB {
   ]
 }
 
+const fits = (r: number, g: number, b: number) => r >= -0.0005 && g >= -0.0005 && b >= -0.0005 && r <= 1.0005 && g <= 1.0005 && b <= 1.0005
+
 const smooth = (a: number, b: number, x: number) => {
   const t = Math.min(Math.max((x - a) / (b - a), 0), 1)
   return t * t * (3 - 2 * t)
@@ -106,12 +108,12 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
   const mix = c.mix ?? [1, 0, 0, 0, 1, 0, 0, 0, 1]
   const con = triple(c.contrast, 1)
   const shift = c.shift ?? [0, 0, 0]
-  // 1D tables over the shaper domain keep the per-node cost flat.
+  // 1D tables over the shaper domain, already in linear light, keep the per-node cost flat.
   const N = 1024
   const tables = con.map((k, ch) => {
     const f = filmCurve(k, c.toe ?? 1.8, c.shoulder ?? 2)
     const t = new Float32Array(N + 1)
-    for (let i = 0; i <= N; i++) t[i] = f(Math.log2(Math.max(unshaper(i / N), 1e-6) / 0.18) + shift[ch])
+    for (let i = 0; i <= N; i++) t[i] = toLinear(f(Math.log2(Math.max(unshaper(i / N), 1e-6) / 0.18) + shift[ch]))
     return t
   })
   const curve = (ch: number, x: number) => {
@@ -123,7 +125,7 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
   const hues = hueTable(c.hues)
   const black = c.black ?? [0, 0, 0]
   const white = c.white ?? [1, 1, 1]
-  const { sat = 1, satShadow = 1, satHigh = 1, density = 0, purity = 0.72, mono, infrared = 0 } = c
+  const { sat = 1, satShadow = 1, satHigh = 1, density = 0, purity = 0.72, skin = 0, mono, infrared = 0 } = c
   const tint = (t?: [number, number]) =>
     t ? [Math.cos((t[0] * Math.PI) / 180) * t[1], Math.sin((t[0] * Math.PI) / 180) * t[1]] : null
   const ts = tint(c.shadowTint)
@@ -135,12 +137,11 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
     let g = g0 * bal[1]
     let b = b0 * bal[2]
     if (infrared) {
-      // False-colour IR: the red record sees near-infrared, green sees red, blue sees green. Infrared is estimated:
-      // leaves and skin reflect a lot of it, open sky almost none.
-      const ir = Math.max(g * 2 - b + Math.max(g - Math.max(r, b), 0) * 1.8 + Math.max(r - g, 0) * 0.6, 0)
-      const nr = r + (ir - r) * infrared
-      const ng = g + (r * 0.92 - g) * infrared
-      const nb = b + (g * 0.55 + b * 0.45 - b) * infrared
+      // False-colour infrared, estimated: only leaves reflect much of it, so only leaves turn. Skin, brick and sand keep their hue.
+      const leaf = Math.min(Math.max((1.1 - r / Math.max(g, 1e-6)) * 3.2, 0), 1) * Math.min(Math.max((g - b) / Math.max(g, 1e-6) * 1.7, 0), 1) * infrared
+      const nr = r + (g * 1.7 - r) * leaf
+      const ng = g + (r * 0.42 - g) * leaf
+      const nb = b + (g * 0.42 + b * 0.2 - b) * leaf
       r = nr; g = ng; b = nb
     }
     if (mono) {
@@ -153,19 +154,29 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
     const mr = Math.max(mix[0] * r + mix[1] * g + mix[2] * b, 0)
     const mg = Math.max(mix[3] * r + mix[4] * g + mix[5] * b, 0)
     const mb = Math.max(mix[6] * r + mix[7] * g + mix[8] * b, 0)
-    let fr = toLinear(curve(0, mr)), fg = toLinear(curve(1, mg)), fb = toLinear(curve(2, mb))
+    let fr = curve(0, mr), fg = curve(1, mg), fb = curve(2, mb)
     // The same light with the stock's colour balance taken out again, so greys keep the tint the layers give them.
     const ur = mr / bal[0], ug = mg / bal[1], ub = mb / bal[2]
     const m = Math.max(ur, ug, ub)
     if (purity && !mono && m > 1e-5) {
       // Three separate curves alone bleach bright colours and grey out deep ones. Real stocks hold both, because
       // their couplers work against that: develop this exposure as a grey, then give it the scene's own ratios.
-      fr += ((toLinear(curve(0, m * bal[0])) * ur) / m - fr) * purity
-      fg += ((toLinear(curve(1, m * bal[1])) * ug) / m - fg) * purity
-      fb += ((toLinear(curve(2, m * bal[2])) * ub) / m - fb) * purity
+      fr += ((curve(0, m * bal[0]) * ur) / m - fr) * purity
+      fg += ((curve(1, m * bal[1]) * ug) / m - fg) * purity
+      fb += ((curve(2, m * bal[2]) * ub) / m - fb) * purity
     }
     let [L, A, B] = linToOklab(fr, fg, fb)
     const C = Math.hypot(A, B)
+    // How much this light looks like skin of any depth, judged before the film changes it.
+    let face = 0
+    let faceHue = 0
+    if (skin && !mono) {
+      const top = Math.max(r0, g0, b0, 1e-6)
+      const [l0, a0, b1] = linToOklab(r0 / top, g0 / top, b0 / top)
+      faceHue = (Math.atan2(b1, a0) * 180) / Math.PI
+      const c0 = Math.hypot(a0, b1) / l0
+      face = skin * Math.exp(-(((faceHue - 50) / 17) ** 2)) * smooth(0.035, 0.075, c0) * (1 - smooth(0.17, 0.25, c0))
+    }
     if (C > 1e-5 && !mono) {
       let h = (Math.atan2(B, A) * 180) / Math.PI
       if (h < 0) h += 360
@@ -180,15 +191,38 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
       A = Math.cos(nh) * nc
       B = Math.sin(nh) * nc
     }
-    if (ts) { const w = 1 - smooth(0.08, 0.62, L); A += ts[0] * w; B += ts[1] * w }
-    if (tm) { const w = Math.max(1 - Math.abs(L - 0.6) / 0.35, 0); A += tm[0] * w; B += tm[1] * w }
-    if (th) { const w = smooth(0.62, 1, L); A += th[0] * w; B += th[1] * w }
+    // A cast shows in greys and pale colours. Added in full to a deep colour it would turn navy violet and skin green.
+    const pale = 1 / (1 + (A * A + B * B) / 0.0036)
+    if (ts) { const w = (1 - smooth(0.08, 0.62, L)) * pale; A += ts[0] * w; B += ts[1] * w }
+    if (tm) { const w = Math.max(1 - Math.abs(L - 0.6) / 0.35, 0) * pale; A += tm[0] * w; B += tm[1] * w }
+    if (th) { const w = smooth(0.62, 1, L) * pale; A += th[0] * w; B += th[1] * w }
+    if (face > 0.001) {
+      // Keep the stock's cast on faces, but never let it pass from warm into red, green or grey.
+      const nc = Math.hypot(A, B)
+      const at = (Math.atan2(B, A) * 180) / Math.PI
+      const safe = Math.min(Math.max(at, 44), 66)
+      const to = safe + (Math.min(Math.max(faceHue, 40), 62) - safe) * 0.35
+      const cc = Math.min(Math.max(nc, 0.036 * smooth(0.12, 0.45, L)), 0.085 + 0.045 * smooth(0.3, 0.7, L))
+      const x = Math.cos((to * Math.PI) / 180) * cc
+      const y = Math.sin((to * Math.PI) / 180) * cc
+      A += (x - A) * face
+      B += (y - B) * face
+    }
     let rgb = oklabToLin(L, A, B)
-    // Pull out-of-gamut colours toward grey instead of clipping a channel, which would twist the hue.
-    for (let n = 0; n < 6 && (Math.min(...rgb) < -0.002 || Math.max(...rgb) > 1.002); n++) {
-      A *= 0.88
-      B *= 0.88
-      rgb = oklabToLin(L, A, B)
+    if (!fits(rgb[0], rgb[1], rgb[2])) {
+      // Pull out-of-gamut colours toward grey, exactly to the edge: clipping a channel would twist the hue, and fixed steps would band.
+      L = Math.min(Math.max(L, 0), 1)
+      const l1 = 0.3963377774 * A + 0.2158037573 * B, m1 = -0.1055613458 * A - 0.0638541728 * B, s1 = -0.0894841775 * A - 1.291485548 * B
+      let lo = 0, hi = 1
+      for (let n = 0; n < 12; n++) {
+        // oklabToLin written out: this runs for a third of the table and must not allocate.
+        const k = (lo + hi) / 2
+        const x = L + l1 * k, y = L + m1 * k, z = L + s1 * k
+        const l3 = x * x * x, m3 = y * y * y, s3 = z * z * z
+        if (fits(4.0767416621 * l3 - 3.3077115913 * m3 + 0.2309699292 * s3, -1.2684380046 * l3 + 2.6097574011 * m3 - 0.3413193965 * s3, -0.0041960863 * l3 - 0.7034186147 * m3 + 1.707614701 * s3)) lo = k
+        else hi = k
+      }
+      rgb = oklabToLin(L, A * lo, B * lo)
     }
     for (let k = 0; k < 3; k++) {
       const v = Math.min(Math.max(toSrgb(rgb[k]), 0), 1)
@@ -215,12 +249,18 @@ export function sampleLut(l: Lut3D, r: number, g: number, b: number): RGB {
 
 /** Bakes film model + optional imported LUT into one RGBA float cube (red fastest). */
 export function bakeLut(c: ColorModel | null, extra?: { lut: Lut3D; mix: number } | null, size = LUT_SIZE): Float32Array<ArrayBuffer> {
+  const b = bakeSlices(c, extra, size)
+  for (;;) { const s = b.next(); if (s.done) return s.value }
+}
+
+/** The same work in short pieces, one slice of the cube at a time, so it can be done between frames. */
+export function* bakeSlices(c: ColorModel | null, extra?: { lut: Lut3D; mix: number } | null, size = LUT_SIZE): Generator<void, Float32Array<ArrayBuffer>> {
   const out = new Float32Array(size ** 3 * 4)
   const f = c && filmTransform(c)
   const px = [0, 0, 0]
   const axis = Array.from({ length: size }, (_, i) => unshaper(i / (size - 1)))
   let o = 0
-  for (let bi = 0; bi < size; bi++)
+  for (let bi = 0; bi < size; bi++) {
     for (let gi = 0; gi < size; gi++)
       for (let ri = 0; ri < size; ri++, o += 4) {
         const r = axis[ri], g = axis[gi], b = axis[bi]
@@ -237,5 +277,7 @@ export function bakeLut(c: ColorModel | null, extra?: { lut: Lut3D; mix: number 
         }
         out[o] = px[0]; out[o + 1] = px[1]; out[o + 2] = px[2]; out[o + 3] = 1
       }
+    yield
+  }
   return out
 }

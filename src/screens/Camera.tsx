@@ -7,12 +7,14 @@ import { frameLayout } from '../engine/frames'
 import { newSeed } from '../engine/rng'
 import { camera, ISSUE_TEXT, type CameraState } from '../media/camera'
 import { canRecord } from '../media/capabilities'
-import { decode, toBlob } from '../media/decode'
+import { decode, release, toBlob } from '../media/decode'
 import { CanvasRecorder } from '../media/recorder'
 import { saveSheet, saveWiggle, shootBurst, shootDoubleFirst, shootDoubleSecond, shootSingle, shootWiggle, WIGGLE_FRAMES } from '../media/shoot'
 import { Viewfinder, type LiveStats } from '../media/viewfinder'
 import { fail, say, useApp } from '../state/app'
-import { liveAspect, liveRecipe, PHOTO_ASPECTS, useSettings, type Grid, type ShootMode } from '../state/settings'
+import { STAMPS } from '../engine/types'
+import { CameraSetup } from '../ui/Films'
+import { asSetUp, liveAspect, liveRecipe, PHOTO_ASPECTS, useSettings, type Grid, type ShootMode } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
 import { GearPanel } from '../ui/GearPanel'
 import { LastPicture } from '../ui/Home'
@@ -23,7 +25,7 @@ import { FRAMES } from '../engine/frames'
 export let liveStats: LiveStats | null = null
 
 const MODES: { id: ShootMode; name: string }[] = [
-  { id: 'video', name: 'Video' }, { id: 'photo', name: 'Photo' }, { id: 'double', name: 'Double' }, { id: 'half', name: 'Half' }, { id: 'booth', name: 'Booth' }, { id: 'wiggle', name: 'Wiggle' },
+  { id: 'video', name: 'Video' }, { id: 'photo', name: 'Photo' }, { id: 'double', name: 'Double' }, { id: 'half', name: 'Half' }, { id: 'action', name: 'Action' }, { id: 'booth', name: 'Booth' }, { id: 'wiggle', name: 'Wiggle' },
 ]
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -67,7 +69,7 @@ function useReach() {
     const fetched = known([cam, ...recent]).find((id) => !best.includes(id) && !mine.includes(id))
     return [...(fetched ? [fetched] : []), ...mine, ...best]
   }, [favs, recent, cam, rev])
-  useEffect(() => { prebake([...ids]) }, [ids])
+  useEffect(() => { prebake(ids.map((id) => asSetUp(cameraById(id)))) }, [ids])
   return ids
 }
 
@@ -121,7 +123,7 @@ export function CameraScreen({ active }: { active: boolean }) {
 
   const recipe = useMemo(() => liveRecipe(s, { seed: seed.current }, exposure),
     // roll: a new seed is drawn after every shot
-    [s.camera, s.mode, s.aspect, s.landscape, s.frame, s.stamp, s.gear, s.gel, s.temperature, s.tint, exposure, roll]) // eslint-disable-line
+    [s.camera, s.mode, s.aspect, s.landscape, s.frame, s.stamp, s.setup, s.gear, s.gel, s.temperature, s.tint, exposure, roll]) // eslint-disable-line
 
   // ---- engine lifetime ----
   useEffect(() => {
@@ -186,9 +188,9 @@ export function CameraScreen({ active }: { active: boolean }) {
   useEffect(() => {
     queue.current = []
     vf.current?.setGhost(null)
-    const n = s.mode === 'double' || s.mode === 'half' ? 2 : s.mode === 'booth' ? 4 : s.mode === 'wiggle' ? WIGGLE_FRAMES : 0
+    const n = s.mode === 'double' || s.mode === 'half' ? 2 : s.mode === 'booth' || s.mode === 'action' ? 4 : s.mode === 'wiggle' ? WIGGLE_FRAMES : 0
     setPips(n ? [0, n] : null)
-    setHint(s.mode === 'double' ? 'Two pictures on one frame' : s.mode === 'half' ? 'Two pictures, side by side' : s.mode === 'booth' ? 'Four pictures, three seconds apart' : s.mode === 'wiggle' ? 'Press, then slide the phone slowly sideways' : null)
+    setHint(s.mode === 'double' ? 'Two pictures on one frame' : s.mode === 'half' ? 'Two pictures, side by side' : s.mode === 'action' ? 'Four quick pictures on one frame' : s.mode === 'booth' ? 'Four pictures, three seconds apart' : s.mode === 'wiggle' ? 'Press, then slide the phone slowly sideways' : null)
   }, [s.mode])
   useEffect(() => { if (hint) { const t = setTimeout(() => setHint(null), 3200); return () => clearTimeout(t) } }, [hint])
 
@@ -260,6 +262,21 @@ export function CameraScreen({ active }: { active: boolean }) {
           setPips([i + 1, 4])
         }
         await saveSheet(shots, 'booth', ctx())
+        setPips([0, 4])
+        newFrame()
+      } else if (mode === 'action') {
+        const shots = await lit(async () => {
+          const list: Promise<Blob>[] = []
+          for (let i = 0; i < 4; i++) {
+            const t = performance.now(), f = camera().grab(1920)
+            shutterFx()
+            setPips([i + 1, 4])
+            list.push(toBlob(f, 'image/jpeg', 0.95).finally(() => release(f)))
+            if (i < 3) await wait(Math.max(240 - (performance.now() - t), 0))
+          }
+          return Promise.all(list)
+        })
+        await saveSheet(shots, 'action', ctx())
         setPips([0, 4])
         newFrame()
       } else if (mode === 'wiggle') {
@@ -510,9 +527,11 @@ function CameraOptions({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Sheet open={open} onClose={onClose} title="Camera options">
       <div className="scroll" style={{ paddingBottom: 12 }}>
+        <CameraSetup camera={auto} />
         <div className="group"><h3>Shape</h3><Chips label="Aspect ratio" value={s.aspect} onChange={(aspect) => s.set({ aspect })} options={[{ id: 'auto', name: `Camera default${auto.aspect ? ` ${auto.aspect}` : ''}` }, ...PHOTO_ASPECTS.map((a) => ({ id: a, name: a }))]} /></div>
         <div className="group"><h3>Border</h3><Chips label="Border" value={s.frame} onChange={(frame) => s.set({ frame })} options={[{ id: 'auto', name: 'Camera default' }, ...FRAMES.map((f) => ({ id: f.id, name: f.name }))]} /></div>
-        <div className="group"><h3>Date stamp</h3><Chips label="Date stamp" value={s.stamp} onChange={(stamp) => s.set({ stamp })} options={[{ id: 'auto', name: 'Camera default' }, { id: 'none', name: 'None' }, { id: 'led', name: 'Quartz date' }, { id: 'led-mdy', name: 'Quartz, month first' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} /></div>
+        <div className="group"><h3>Date stamp</h3><Chips label="Date stamp" value={s.stamp} onChange={(stamp) => s.set({ stamp })} options={[{ id: 'auto', name: 'Camera default' }, { id: 'none', name: 'None' }, ...STAMPS]} />
+          <div className="pad"><Setting title="Print today’s date" note="On imported pictures. Off prints the day they were taken."><Switch label="Print today’s date" on={s.stampToday} onChange={(stampToday) => s.set({ stampToday })} /></Setting></div></div>
         <div className="group"><h3>Guides</h3><Chips label="Grid" value={s.grid} onChange={(grid) => s.set({ grid })} options={[{ id: 'off', name: 'None' }, { id: 'thirds', name: 'Thirds' }, { id: 'golden', name: 'Golden' }, { id: 'square', name: 'Quarters' }, { id: 'cross', name: 'Centre' }]} /></div>
         <div className="pad" style={{ paddingTop: 12 }}>
           <Setting title="Landscape frame" note="Crops a wide picture while you hold the phone upright."><Switch label="Landscape frame" on={s.landscape} onChange={(landscape) => s.set({ landscape })} /></Setting>
