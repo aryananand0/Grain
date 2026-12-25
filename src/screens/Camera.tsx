@@ -159,7 +159,7 @@ export function CameraScreen({ active }: { active: boolean }) {
   // ---- stream lifetime: keep it briefly after leaving so coming back is instant, then free the hardware ----
   useEffect(() => {
     if (active) {
-      const want = { facing: s.facing, wide: s.mode === 'video' }
+      const want = { facing: s.facing }
       const st = camera().state.status
       if (st === 'off' || st === 'error') void camera().start(want)
       vf.current?.start()
@@ -169,12 +169,11 @@ export function CameraScreen({ active }: { active: boolean }) {
     const t = setTimeout(() => camera().stop(), 20_000)
     return () => clearTimeout(t)
   }, [active]) // eslint-disable-line
-  const wide = s.mode === 'video'
   const first = useRef(true)
   useEffect(() => {
     if (first.current) { first.current = false; return }
-    if (active) { setZoom(1); void camera().start({ facing: s.facing, wide }) }
-  }, [s.facing, wide]) // eslint-disable-line
+    if (active) { setZoom(1); void camera().start({ facing: s.facing }) }
+  }, [s.facing]) // eslint-disable-line
 
   // ---- zoom: hardware first, digital crop for the rest ----
   const hw = cs.zoom
@@ -455,7 +454,7 @@ export function CameraScreen({ active }: { active: boolean }) {
           {hint && <div className="hint glass" role="status">{hint}</div>}
           {!issue && cs.status === 'live' && count === null && (
             <div className={`lenses glass ${recipe.stamp === 'none' || recipe.stamp === 'camcorder' ? '' : 'aside'}`}>
-              {cs.lenses.map((l) => <button key={l.id} aria-pressed={cs.lens === l.id} disabled={rolling} onClick={() => void camera().start({ facing: s.facing, wide, lens: l.id })}>{l.label}</button>)}
+              {cs.lenses.map((l) => <button key={l.id} aria-pressed={cs.lens === l.id} disabled={rolling} onClick={() => void camera().start({ facing: s.facing, lens: l.id })}>{l.label}</button>)}
               {[1, 2, 3].map((z) => {
                 const near = [1, 2, 3].reduce((p, q) => (Math.abs(q - zoom) < Math.abs(p - zoom) ? q : p))
                 const digital = zoom > (hw?.max ?? 1)
@@ -468,7 +467,7 @@ export function CameraScreen({ active }: { active: boolean }) {
         {issue && (
           <div className="notice" role="alert">
             <h2>{issue.title}</h2><p>{issue.body}</p>
-            {!gpuError && <button className="btn main" onClick={() => void camera().start({ facing: s.facing, wide })}>Try again</button>}
+            {!gpuError && <button className="btn main" onClick={() => void camera().start({ facing: s.facing })}>Try again</button>}
             <button className="btn" onClick={() => useApp.getState().go('gallery')}>Import a photo</button>
           </div>
         )}

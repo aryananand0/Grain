@@ -58,7 +58,7 @@ export class CameraControl {
   readonly video: HTMLVideoElement
   state: CameraState = OFF
   private stream: MediaStream | null = null
-  private want: { facing: 'environment' | 'user'; wide: boolean; lens?: string } | null = null
+  private want: { facing: 'environment' | 'user'; lens?: string } | null = null
   private listeners = new Set<(s: CameraState) => void>()
   private token = 0
   private stillFailures = 0
@@ -87,15 +87,15 @@ export class CameraControl {
 
   restart() { return this.want ? this.start(this.want) : Promise.resolve() }
 
-  async start(want: { facing: 'environment' | 'user'; wide: boolean; lens?: string }) {
+  async start(want: { facing: 'environment' | 'user'; lens?: string }) {
     const token = ++this.token
     this.want = want
     if (!window.isSecureContext) return this.set({ ...OFF, status: 'error', issue: 'insecure' })
     if (!navigator.mediaDevices?.getUserMedia) return this.set({ ...OFF, status: 'error', issue: 'unsupported' })
     this.release()
     this.set({ status: 'starting', issue: undefined })
-    const size = want.wide ? { width: { ideal: 1920 }, height: { ideal: 1080 } } : { width: { ideal: 1920 }, height: { ideal: 1440 } }
-    const base = { ...size, frameRate: { ideal: 30, max: 30 } }
+    // 4:3 for every mode: a 9:16 crop of it is a full 1080 x 1920, so switching to video needs no restart.
+    const base = { width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 30, max: 30 } }
     const facing = { facingMode: { ideal: want.facing } }
     const tries: MediaTrackConstraints[] = [...(want.lens ? [{ ...base, deviceId: { exact: want.lens } }] : []), { ...base, ...facing }, facing]
     let err: unknown

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { importCameraFile, importCube, saveCamera, newCameraId } from '../../src/cameras/exchange'
 import { builtin } from '../../src/cameras'
 import { cameraById, cameraFor, forgetCamera, loadRegistry, lutById } from '../../src/cameras/registry'
@@ -42,6 +42,17 @@ describe('gallery storage', () => {
     expect(await db.items.where('favorite').equals(1).count()).toBe(2)
     await setFavorite([a.id], false)
     expect(await db.items.where('favorite').equals(1).count()).toBe(1)
+  })
+  it('stores raw bytes where the browser refuses Blobs, as Safari Private Browsing does', async () => {
+    vi.resetModules()
+    const m = await import('../../src/db/db')
+    const put = m.db.blobs.put.bind(m.db.blobs)
+    m.db.blobs.put = ((r: any) => (r.blob ? Promise.reject(new DOMException('no', 'UnknownError')) : put(r))) as any
+    const i = await m.addItem(meta, blob('secret'))
+    expect((await m.db.blobs.get(i.orig))!.bytes!.byteLength).toBe(6)
+    const back = await m.getBlob(i.orig)
+    expect([await back.text(), back.type]).toEqual(['secret', 'image/jpeg'])
+    m.db.close()
   })
   it('says plainly when a file has gone missing', async () => { await expect(getBlob('nope')).rejects.toThrow('missing') })
 })

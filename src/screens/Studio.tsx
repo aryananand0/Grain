@@ -3,7 +3,7 @@ import { Check, FlipHorizontal2, LayoutGrid, Redo2, RotateCcw, RotateCw, Shuffle
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FAMILIES, LIBRARY } from '../cameras'
 import { allCameras, cameraById, cameraFor, plainRecipe } from '../cameras/registry'
-import { addItem, db, getBlob, saveRecipe, type Item } from '../db/db'
+import { addItem, db, getBlob, saveRecipe, saveThumb, type Item } from '../db/db'
 import { FRAMES } from '../engine/frames'
 import { NO_CROP, type AdjustKey, type Recipe } from '../engine/recipe'
 import { newSeed } from '../engine/rng'
@@ -121,8 +121,7 @@ function LookButton({ small, r, cam, on, onPick, side }: { small: Pic | null; r:
 }
 
 function Editor({ item, active }: { item: Item; active: boolean }) {
-  const [hist, setHist] = useState<{ past: Recipe[]; now: Recipe; future: Recipe[] }>({ past: [], now: item.recipe, future: [] })
-  const committed = useRef(item.recipe)
+  const [hist, setHist] = useState<{ past: Recipe[]; base: Recipe; now: Recipe; future: Recipe[] }>({ past: [], base: item.recipe, now: item.recipe, future: [] })
   const r = hist.now
   const [tab, setTab] = useState<Tab>('film')
   const [adj, setAdj] = useState<AdjustKey>('exposure')
@@ -204,15 +203,11 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
 
   // ---- history ----
   const set = useCallback((p: Partial<Recipe>) => setHist((h) => ({ ...h, now: { ...h.now, ...p } })), [])
-  const commit = useCallback(() => setHist((h) => {
-    if (JSON.stringify(h.now) === JSON.stringify(committed.current)) return h
-    const past = [...h.past, committed.current].slice(-60)
-    committed.current = h.now
-    return { past, now: h.now, future: [] }
-  }), [])
-  const change = (p: Partial<Recipe>) => { set(p); setTimeout(commit) }
-  const undo = () => setHist((h) => { const prev = h.past[h.past.length - 1]; if (!prev) return h; committed.current = prev; return { past: h.past.slice(0, -1), now: prev, future: [h.now, ...h.future] } })
-  const redo = () => setHist((h) => { const next = h.future[0]; if (!next) return h; committed.current = next; return { past: [...h.past, h.now], now: next, future: h.future.slice(1) } })
+  /** `base` is the last finished step, `now` follows the finger. */
+  const commit = useCallback(() => setHist((h) => (JSON.stringify(h.now) === JSON.stringify(h.base) ? h : { past: [...h.past, h.base].slice(-60), base: h.now, now: h.now, future: [] })), [])
+  const change = (p: Partial<Recipe>) => { set(p); commit() }
+  const undo = () => setHist((h) => { const prev = h.past[h.past.length - 1]; return prev ? { past: h.past.slice(0, -1), base: prev, now: prev, future: [h.base, ...h.future] } : h })
+  const redo = () => setHist((h) => { const next = h.future[0]; return next ? { past: [...h.past, h.base], base: next, now: next, future: h.future.slice(1) } : h })
   const setAdjust = (k: AdjustKey, v: number) => { const a = { ...r.adjust }; if (v) a[k] = v; else delete a[k]; set({ adjust: a }) }
   const pick = (c: CameraProfile) => change({ camera: c.id, profile: c.custom ? c : undefined })
   useEffect(() => {
@@ -232,7 +227,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
             if (isVideo && vf.current) {
               const v = vf.current.video
               const blob = await enqueue(() => toBlob(developNow({ src: v, w: v.videoWidth, h: v.videoHeight }, r, { maxSide: THUMB }), 'image/jpeg', 0.82))
-              await db.thumbs.put({ id: item.id, blob, rev: item.rev + 1 })
+              await saveThumb(item.id, blob, item.rev + 1)
             }
             await saveRecipe(item.id, r)
           }
@@ -346,7 +341,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
           {tab === 'effects' && <>{knob(EFFECTS, fx, setFx)}
             <Dial label={EFFECTS.find(([k]) => k === fx)![1]} value={r.adjust[fx] ?? 0} onChange={(v) => setAdjust(fx, v)} onCommit={commit} />
             <div style={{ textAlign: 'center' }}><button className="btn slim" onClick={() => change({ seed: newSeed() })}><Shuffle size={15} />New grain, leak and dust pattern</button></div></>}
-          {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={() => setTimeout(commit)} />}
+          {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={commit} />}
           {tab === 'frame' && (<div style={{ display: 'grid', gap: 14 }}>
             <Chips label="Border" value={r.frame} onChange={(frame) => change({ frame })} options={FRAMES.map((f) => ({ id: f.id, name: f.name === 'None' ? 'No border' : f.name }))} />
             <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, { id: 'led', name: 'Quartz date' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} />

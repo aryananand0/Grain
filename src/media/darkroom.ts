@@ -1,5 +1,5 @@
 import { cameraFor, ensureLut } from '../cameras/registry'
-import { db, getBlob, type Item } from '../db/db'
+import { db, getBlob, saveThumb, unpack, type Item } from '../db/db'
 import { Engine } from '../engine/engine'
 import { frameLayout, overlay } from '../engine/frames'
 import { cropAspect, fitOutput, sourceMatrix } from '../engine/geometry'
@@ -124,10 +124,10 @@ export function thumbFor(item: Item): Promise<Blob | null> {
   if (!p) {
     p = (async () => {
       const t = await db.thumbs.get(item.id)
-      if (t && (t.rev === item.rev || item.kind === 'video')) return t.blob
+      if (t && (t.rev === item.rev || item.kind === 'video')) return unpack(t)
       if (item.kind === 'video') return null
       const blob = await makeThumb(item)
-      await db.thumbs.put({ id: item.id, blob, rev: item.rev }).catch(() => {})
+      await saveThumb(item.id, blob, item.rev).catch(() => {})
       return blob
     })().finally(() => pending.delete(key))
     pending.set(key, p)

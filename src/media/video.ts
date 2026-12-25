@@ -1,5 +1,5 @@
 import { cameraFor, ensureLut } from '../cameras/registry'
-import { addItem, db, getBlob, type Item } from '../db/db'
+import { addItem, db, getBlob, guard, pack, type Item } from '../db/db'
 import { Engine } from '../engine/engine'
 import type { Recipe } from '../engine/recipe'
 import { toGray, shiftBetween } from './align'
@@ -113,11 +113,12 @@ export async function renderWiggle(frames: Blob[], recipe: Recipe, mbps: number)
 export async function updateWiggle(item: Item, recipe: Recipe, mbps: number) {
   const frames = await Promise.all((item.frames ?? []).map(getBlob))
   const { clip, poster, w, h } = await renderWiggle(frames, recipe, mbps)
-  await db.transaction('rw', db.items, db.blobs, db.thumbs, async () => {
-    await db.blobs.put({ id: item.orig, blob: clip.blob })
-    await db.thumbs.put({ id: item.id, blob: poster, rev: item.rev + 1 })
+  const file = await pack(item.orig, clip.blob), thumb = await pack(item.id, poster)
+  await guard(() => db.transaction('rw', db.items, db.blobs, db.thumbs, async () => {
+    await db.blobs.put(file)
+    await db.thumbs.put({ ...thumb, rev: item.rev + 1 })
     await db.items.put({ ...item, recipe, rev: item.rev + 1, w, h, mime: clip.mime, duration: clip.duration })
-  })
+  }))
 }
 
 export const warmDarkroom = () => { try { darkroomEngine().compileAll() } catch { /* reported when first used */ } }

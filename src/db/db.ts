@@ -30,10 +30,13 @@ export interface Item {
 
 export interface StoredLut { id: string; name: string; size: number; min: [number, number, number]; max: [number, number, number]; data: ArrayBuffer }
 
+/** Files are kept as Blobs where the browser allows it, otherwise as raw bytes. */
+export interface Packed { id: string; blob?: Blob; bytes?: ArrayBuffer; type?: string }
+
 class GrainDB extends Dexie {
   items!: Table<Item, string>
-  blobs!: Table<{ id: string; blob: Blob }, string>
-  thumbs!: Table<{ id: string; blob: Blob; rev: number }, string>
+  blobs!: Table<Packed, string>
+  thumbs!: Table<Packed & { rev: number }, string>
   cameras!: Table<CameraProfile & { createdAt: number }, string>
   luts!: Table<StoredLut, string>
   constructor() {
@@ -49,12 +52,27 @@ export class StorageFullError extends Error {
   constructor() { super('This device has no room left for Grain. Export and delete some pictures, then try again.') }
 }
 
-const guard = async <T>(f: () => Promise<T>) => {
+export const guard = async <T>(f: () => Promise<T>) => {
   try { return await f() } catch (e) {
     const n = (e as any)?.name + ' ' + (e as any)?.inner?.name
     if (n.includes('QuotaExceeded')) throw new StorageFullError()
-    throw e
+    console.error(e)
+    throw new Error('Grain could not save to this browser’s storage. Close other tabs, or reopen Grain, and try again.')
   }
+}
+
+let blobsWork: Promise<boolean> | null = null
+/** Safari refuses Blobs in IndexedDB during Private Browsing, so this is tried once per session. */
+const canStoreBlobs = () => (blobsWork ??= db.blobs.put({ id: 'probe', blob: new Blob(['x']) }).then(() => db.blobs.delete('probe')).then(() => true, () => false))
+
+export async function pack(id: string, blob: Blob): Promise<Packed> {
+  return (await canStoreBlobs()) ? { id, blob } : { id, bytes: await blob.arrayBuffer(), type: blob.type }
+}
+export const unpack = (p: Packed) => p.blob ?? new Blob([p.bytes!], { type: p.type })
+
+export async function saveThumb(id: string, blob: Blob, rev: number) {
+  const row = { ...(await pack(id, blob)), rev }
+  await guard(() => db.thumbs.put(row))
 }
 
 type NewItem = Omit<Item, 'id' | 'orig' | 'orig2' | 'frames' | 'bytes' | 'rev' | 'favorite'> & { id?: string }
@@ -65,10 +83,12 @@ export async function addItem(meta: NewItem, blob: Blob, extra: { second?: Blob;
   const rows = [{ id: item.orig, blob }]
   if (extra.second) { item.orig2 = uid(); rows.push({ id: item.orig2, blob: extra.second }); item.bytes += extra.second.size }
   if (extra.frames) { item.frames = extra.frames.map((b) => { const id = uid(); rows.push({ id, blob: b }); item.bytes += b.size; return id }) }
+  const packed = await Promise.all(rows.map((r) => pack(r.id, r.blob)))
+  const thumb = extra.thumb && { ...(await pack(item.id, extra.thumb)), rev: 0 }
   await guard(() => db.transaction('rw', db.items, db.blobs, db.thumbs, async () => {
-    await db.blobs.bulkAdd(rows)
+    await db.blobs.bulkAdd(packed)
     await db.items.add(item)
-    if (extra.thumb) await db.thumbs.put({ id: item.id, blob: extra.thumb, rev: 0 })
+    if (thumb) await db.thumbs.put(thumb)
   }))
   return item
 }
@@ -76,7 +96,7 @@ export async function addItem(meta: NewItem, blob: Blob, extra: { second?: Blob;
 export async function getBlob(id: string) {
   const r = await db.blobs.get(id)
   if (!r) throw new Error('The original file is missing. The browser may have cleared some of its storage.')
-  return r.blob
+  return unpack(r)
 }
 
 export const blobIds = (i: Item) => [i.orig, ...(i.orig2 ? [i.orig2] : []), ...(i.frames ?? [])]

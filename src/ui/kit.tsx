@@ -11,10 +11,9 @@ export function Dial({ value, onChange, onCommit, min = -1, max = 1, zero = 0, s
   const tap = useRef(0)
   const ticks = 40
   const perPx = (max - min) / (ticks * PX)
-  const snap = (v: number) => {
-    const c = Math.min(Math.max(v, min), max)
-    return Math.abs(c - zero) < (max - min) * 0.012 ? zero : Math.round(c / step) * step
-  }
+  const round = (v: number) => Math.round(Math.min(Math.max(v, min), max) / step) * step
+  /** Dragging sticks lightly to the default; keyboard steps must not, or they could never leave it. */
+  const snap = (v: number) => (Math.abs(v - zero) < (max - min) * 0.012 ? zero : round(v))
   const text = format ? format(value) : `${value > 0 && min < 0 ? '+' : ''}${Math.round(value * 100)}`
   const off = (zero - value) / perPx
   return (
@@ -30,7 +29,7 @@ export function Dial({ value, onChange, onCommit, min = -1, max = 1, zero = 0, s
       onPointerCancel={() => { drag.current = null; onCommit?.() }}
       onKeyDown={(e) => {
         const d = e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -1 : 0
-        if (d) { e.preventDefault(); onChange(snap(value + d * Math.max(step, (max - min) / 100))); onCommit?.() }
+        if (d) { e.preventDefault(); onChange(round(value + d * Math.max(step, (max - min) / 100))); onCommit?.() }
         if (e.key === 'Home' || e.key === '0') { onChange(zero); onCommit?.() }
       }}>
       <output>{text}</output>
