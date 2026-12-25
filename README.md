@@ -134,3 +134,7 @@ Built with React, TypeScript, Vite, WebGL 2, Zustand, Dexie and Motion.
 **Typefaces.** Archivo and VT323, SIL Open Font License.
 
 **Names.** Film and camera names mentioned as inspiration belong to their owners. Grain is not connected with or endorsed by them.
+
+## Licence
+
+[MIT](LICENSE). The photographs and typefaces listed under Credits keep their own licences.

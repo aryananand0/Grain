@@ -1,6 +1,7 @@
 {
   "name": "grain",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "description": "A film camera for iPhone that runs in the browser and keeps every picture on the phone.",
   "type": "module",
