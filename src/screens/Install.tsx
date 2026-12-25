@@ -1,4 +1,4 @@
-import { Share, SquarePlus } from 'lucide-react'
+import { Share, SquarePlus, TextAlignStart } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { isIOS } from '../media/capabilities'
 import { useApp } from '../state/app'
@@ -20,8 +20,8 @@ export function InstallSheet({ open }: { open: boolean }) {
           <ol className="steps">
             {ios ? <>
               <li>Open this page in Safari.</li>
-              <li>Tap <Share size={17} style={{ display: 'inline', verticalAlign: '-3px' }} aria-label="Share" /> Share. If you don’t see it, tap the … button first.</li>
-              <li>Scroll down and tap <SquarePlus size={17} style={{ display: 'inline', verticalAlign: '-3px' }} aria-hidden="true" /> Add to Home Screen.</li>
+              <li>Tap <Share size={17} style={{ display: 'inline', verticalAlign: '-3px' }} aria-label="Share" /> Share. If you don’t see it, tap <TextAlignStart size={17} style={{ display: 'inline', verticalAlign: '-3px' }} aria-label="the page menu" /> or … beside the address first.</li>
+              <li>Tap View More or scroll down, then tap <SquarePlus size={17} style={{ display: 'inline', verticalAlign: '-3px' }} aria-hidden="true" /> Add to Home Screen.</li>
               <li>Leave “Open as Web App” on, then tap Add.</li>
               <li>Open Grain from the Home Screen once while online, and allow the camera.</li>
             </> : <>

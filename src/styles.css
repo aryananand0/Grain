@@ -30,6 +30,7 @@ h1, h2, h3, p { margin: 0; font-weight: inherit; }
 img, canvas, svg { display: block; }
 input[type='text'], input[type='search'] { user-select: text; -webkit-user-select: text; font-size: 16px; }
 
+/* iOS paints the status bar of the installed app in this colour, because this box is fixed, opaque and full width. Keep it that way: without it iOS 26+ blurs the top of the page. */
 .app { position: fixed; inset: 0; background: var(--ink); }
 .screen { position: absolute; inset: 0 0 var(--nav) 0; display: flex; flex-direction: column; background: var(--body); }
 .screen[hidden] { display: none; }
@@ -155,7 +156,8 @@ input[type='text'], input[type='search'] { user-select: text; -webkit-user-selec
 .set p { color: var(--dim); font-size: 13px; line-height: 1.35; margin-top: 2px; }
 .toast { position: fixed; z-index: 50; left: 50%; bottom: calc(var(--nav) + 14px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 18px; font-size: 14px; line-height: 1.35; text-align: center; }
 .toast.error { background: #5b1e14; }
-.update { position: fixed; z-index: 45; left: 12px; right: 12px; top: calc(max(var(--top), 8px) + 4px); border-radius: 18px; padding: 8px 8px 8px 16px; display: flex; align-items: center; gap: 10px; max-width: 480px; margin: 0 auto; }
+.update ~ .update { display: none; } /* one banner at a time, a new version first */
+.update { position: fixed; z-index: 14; left: 12px; right: 12px; top: calc(max(var(--top), 8px) + 4px); border-radius: 18px; padding: 8px 8px 8px 16px; display: flex; align-items: center; gap: 10px; max-width: 480px; margin: 0 auto; }
 
 /* camera detail */
 .hero { height: 210px; flex: none; display: flex; align-items: flex-end; justify-content: center; background: radial-gradient(60% 85% at 50% 30%, #3b352e, transparent 80%); margin: -26px 0 0; border-radius: 22px 22px 0 0; }

@@ -467,8 +467,8 @@ export function CameraScreen({ active }: { active: boolean }) {
         {issue && (
           <div className="notice" role="alert">
             <h2>{issue.title}</h2><p>{issue.body}</p>
-            {!gpuError && <button className="btn main" onClick={() => void camera().start({ facing: s.facing })}>Try again</button>}
-            <button className="btn" onClick={() => useApp.getState().go('gallery')}>Import a photo</button>
+            {!gpuError && <button className={cs.issue === 'missing' ? 'btn' : 'btn main'} style={{ order: cs.issue === 'missing' ? 1 : 0 }} onClick={() => void camera().start({ facing: s.facing })}>Try again</button>}
+            <button className={cs.issue === 'missing' ? 'btn main' : 'btn'} onClick={() => useApp.getState().go('gallery')}>Import a photo</button>
           </div>
         )}
       </div>

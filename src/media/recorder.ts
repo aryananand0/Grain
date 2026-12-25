@@ -3,6 +3,17 @@ import { pickVideoType } from './capabilities'
 
 export interface Clip { blob: Blob; mime: string; duration: number }
 
+const RATE_KEY = 'grain-overshoot'
+/**
+ * Safari's encoder writes several times the bitrate it is asked for (2.7 times on a Mac), by a steady factor.
+ * Each finished clip updates that factor, and the next recording asks for proportionally less.
+ */
+export const learnOvershoot = (known: number, asked: number, got: number) => {
+  const now = got / asked
+  return Math.min(6, Math.max(1, now > known ? now : known * 0.7 + now * 0.3))
+}
+const overshoot = () => { try { return Number(localStorage.getItem(RATE_KEY)) || 1 } catch { return 1 } }
+
 /** Band-limits audio and adds hiss so tape and small-gauge cameras sound their age. */
 function ageAudio(ctx: AudioContext, input: AudioNode, p: CameraProfile): AudioNode {
   const film = !p.tape
@@ -24,6 +35,7 @@ export class CanvasRecorder {
   private rec: MediaRecorder | null = null
   private chunks: Blob[] = []
   private t0 = 0
+  private asked = 0
   private ctx: AudioContext | null = null
   private mic: MediaStream | null = null
   private canvasStream: MediaStream | null = null
@@ -34,7 +46,7 @@ export class CanvasRecorder {
 
   get elapsed() { return this.t0 ? (performance.now() - this.t0) / 1000 : 0 }
 
-  async start(o: { fps: number; mbps: number; mic?: boolean; media?: HTMLMediaElement; profile: CameraProfile; tapeSound: boolean }) {
+  async start(o: { fps: number; mbps: number; mic?: boolean; media?: HTMLMediaElement; profile: CameraProfile; tapeSound: boolean; /** Runs once sound is wired up, just before the first frame is recorded. */ before?: () => Promise<void> }) {
     const type = pickVideoType()
     if (!type || !this.canvas.captureStream) throw new Error('This browser cannot record filtered video.')
     this.canvasStream = this.canvas.captureStream(o.fps)
@@ -54,9 +66,11 @@ export class CanvasRecorder {
         }
       }
     } catch { this.micIssue = true /* record silently rather than lose the moment */ }
-    const opts = { mimeType: type, videoBitsPerSecond: o.mbps * 1e6, audioBitsPerSecond: 160_000 }
+    this.asked = Math.round((o.mbps * 1e6) / overshoot())
+    const opts = { mimeType: type, videoBitsPerSecond: this.asked, audioBitsPerSecond: 160_000 }
     const stream = new MediaStream(tracks)
     try { this.rec = new MediaRecorder(stream, opts) } catch { this.rec = new MediaRecorder(stream) }
+    try { await o.before?.() } catch (e) { this.cleanup(); throw e }
     this.chunks = []
     this.rec.ondataavailable = (e) => { if (e.data.size) this.chunks.push(e.data) }
     this.rec.start(1000)
@@ -73,6 +87,7 @@ export class CanvasRecorder {
         const mime = (r.mimeType || this.mime).split(';')[0] || 'video/mp4'
         this.cleanup()
         const blob = new Blob(this.chunks, { type: mime })
+        if (duration >= 1.5) try { localStorage.setItem(RATE_KEY, String(learnOvershoot(overshoot(), this.asked, (blob.size * 8) / duration))) } catch { /* only affects file size */ }
         if (blob.size) ok({ blob, mime, duration })
         else no(new Error('The recording came out empty. Try again.'))
       }

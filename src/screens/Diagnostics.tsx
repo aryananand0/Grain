@@ -29,6 +29,7 @@ async function facts(): Promise<Row[]> {
     ['Opened as an app', yes(isStandalone())],
     ['Works offline', yes(reg?.active)],
     ['Ready after', boot.ready ? `${Math.round(boot.ready)} ms` : 'Unknown'],
+    ['Screen', `${screen.width} × ${screen.height}, viewport ${innerHeight}, app ${Math.round(document.querySelector('.app')?.getBoundingClientRect().height ?? 0)}`],
     ['Camera', c.status === 'live' ? `${c.w} × ${c.h} at ${Math.round(c.fps)} fps` : c.status === 'error' ? `Not available (${c.issue})` : 'Not running'],
     ['Separate lenses', c.lenses.length ? c.lenses.map((l) => l.label).join(', ') : 'None listed'],
     ['Torch', yes(c.torch)],

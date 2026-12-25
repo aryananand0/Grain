@@ -82,3 +82,18 @@ describe('wiggle alignment', () => {
     expect(y * h).toBeCloseTo(-2, 0)
   })
 })
+
+describe('recording bitrate', () => {
+  it('asks for less once the encoder is known to overshoot, and settles', async () => {
+    const { learnOvershoot } = await import('../../src/media/recorder')
+    let k = 1
+    for (let i = 0; i < 4; i++) k = learnOvershoot(k, 16e6 / k, (16e6 / k) * 2.7)
+    expect(k).toBeCloseTo(2.7)
+    expect((16e6 / k) * 2.7).toBeCloseTo(16e6)
+  })
+  it('never asks for more than the setting, however simple the picture was', async () => {
+    const { learnOvershoot } = await import('../../src/media/recorder')
+    expect(learnOvershoot(1, 16e6, 2e6)).toBe(1)
+    expect(learnOvershoot(1, 1e6, 90e6)).toBe(6)
+  })
+})

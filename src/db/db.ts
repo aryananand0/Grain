@@ -131,5 +131,8 @@ export interface StorageInfo { used: number; quota: number; persisted: boolean |
 export async function storageInfo(): Promise<StorageInfo> {
   const est = (await navigator.storage?.estimate?.().catch(() => null)) ?? null
   const persisted = navigator.storage?.persisted ? await navigator.storage.persisted().catch(() => null) : null
-  return { used: est?.usage ?? 0, quota: est?.quota ?? 0, persisted, items: await db.items.count() }
+  // Safari's estimate can lag far behind what was just saved, so never report less than the originals add up to.
+  let originals = 0, items = 0
+  await db.items.each((i) => { originals += i.bytes; items++ })
+  return { used: Math.max(est?.usage ?? 0, originals), quota: est?.quota ?? 0, persisted, items }
 }

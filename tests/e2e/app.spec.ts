@@ -37,7 +37,8 @@ test('import, edit, undo, save, and find the edit after a reload', async ({ page
   await studio.getByRole('tab', { name: 'Crop' }).click()
   await studio.getByRole('radio', { name: '1:1' }).click()
   await studio.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByRole('dialog', { name: 'Picture' })).toBeVisible()
+  // Reloading mid-decode would abort it and log an error, so wait for the full picture rather than its thumbnail.
+  await expect.poll(() => page.getByAltText('Developed picture').evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0)).toBeGreaterThan(700)
   await page.reload()
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
   const [i] = await rows(page)
@@ -154,7 +155,16 @@ test('an imported video plays through the film look and exports with it', async 
   test.skip(!can, `${browserName} here cannot record`)
   const [d] = await Promise.all([page.waitForEvent('download', { timeout: 25_000 }), page.getByRole('button', { name: 'Save', exact: true }).click()])
   expect(d.suggestedFilename()).toMatch(/\.(mp4|webm)$/)
-  expect(readFileSync((await d.path())!).length).toBeGreaterThan(50_000)
+  const file = readFileSync((await d.path())!)
+  expect(file.length).toBeGreaterThan(50_000)
+  await d.saveAs(`test-results/export-${browserName}.${d.suggestedFilename().split('.').pop()}`)
+  if (!d.suggestedFilename().endsWith('mp4')) return // recorded WebM carries no length
+  const secs = await page.evaluate((b64) => new Promise<number>((ok, no) => {
+    const v = document.createElement('video')
+    v.onloadedmetadata = () => ok(v.duration); v.onerror = () => no(new Error('The exported clip does not open'))
+    v.src = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], { type: 'video/mp4' }))
+  }), file.toString('base64'))
+  expect(Math.abs(secs - 2)).toBeLessThan(0.3) // the source runs two seconds
 })
 
 test('is installable: manifest, icons, viewport and touch icon', async ({ page, request }) => {
@@ -164,6 +174,8 @@ test('is installable: manifest, icons, viewport and touch icon', async ({ page, 
   for (const i of m.icons) expect((await request.get(i.src)).headers()['content-type']).toBe('image/png')
   expect((await request.get('/icons/apple-touch-icon.png')).ok()).toBe(true)
   expect(await page.locator('meta[name=viewport]').getAttribute('content')).toContain('viewport-fit=cover')
+  // Deprecated by Apple: on iOS 26 and later it blurs the header and shortens the page.
+  expect(await page.locator('meta[content=black-translucent]').count()).toBe(0)
 })
 
 test('sends nothing anywhere: every request stays on this site', async ({ page }) => {

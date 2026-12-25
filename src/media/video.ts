@@ -61,13 +61,21 @@ export async function processVideo(item: Item, recipe: Recipe, o: { mbps: number
     vf.draw()
     video.muted = false
     video.currentTime = 0
-    await rec.start({ fps: 30, mbps: o.mbps, media: video, profile: cameraFor(recipe), tapeSound: o.tapeSound })
-    vf.start()
-    try { await video.play() } catch { video.muted = true; await video.play() }
+    // Recording begins only once the source is moving, or the clip would open on a frozen frame.
+    const roll = async () => {
+      vf.start()
+      try { await video.play() } catch { video.muted = true; await video.play() }
+      // play() resolves, and Safari's clock moves, before the picture does. Wait for the first new frame.
+      await Promise.race([wait(1500), new Promise<void>((ok) => {
+        const seen = (_: number, m: VideoFrameCallbackMetadata) => { if (m.mediaTime > 0) ok(); else video.requestVideoFrameCallback(seen) }
+        if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(seen); else ok()
+      })])
+    }
+    await rec.start({ fps: 30, mbps: o.mbps, media: video, profile: cameraFor(recipe), tapeSound: o.tapeSound, before: roll })
     while (!video.ended && !o.signal.aborted) {
       o.onProgress(video.duration ? video.currentTime / video.duration : 0)
       if (video.paused && !video.ended) await video.play().catch(() => {})
-      await wait(100)
+      await wait(40)
     }
     const clip = await rec.stop()
     if (o.signal.aborted) throw new DOMException('Cancelled', 'AbortError')
