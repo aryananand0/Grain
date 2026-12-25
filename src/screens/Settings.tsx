@@ -4,16 +4,7 @@ import { canRecord, isIOS, isStandalone } from '../media/capabilities'
 import { say, useApp } from '../state/app'
 import { useSettings } from '../state/settings'
 import { bytes, Chips, Setting, Sheet, Switch } from '../ui/kit'
-
-const CREDITS = [
-  ['Pagoda', 'Daniel Buechele, CC BY 2.0'],
-  ['Dahlia', 'vultilion, CC BY 2.0'],
-  ['Portrait', 'NASA, public domain'],
-  ['Night launch', 'SpaceX, public domain'],
-  ['Coffee', 'Rachel Michetti, CC0'],
-  ['Cat', 'Stefan van der Walt, CC0'],
-  ['Typefaces', 'National Park and VT323, SIL Open Font License'],
-]
+import { SCENES } from '../ui/samples'
 
 export function SettingsSheet({ open }: { open: boolean }) {
   const s = useSettings()
@@ -28,11 +19,11 @@ export function SettingsSheet({ open }: { open: boolean }) {
           {st && <>
             <p>{st.items} {st.items === 1 ? 'picture' : 'pictures'}, {bytes(st.used)}{st.quota ? ` of about ${bytes(st.quota)} available` : ''}</p>
             <div className="meter" style={{ margin: '10px 0' }} role="meter" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Storage used"><i style={{ width: `${Math.max(share * 100, 0.6)}%` }} /></div>
-            {share > 0.8 && <p style={{ color: '#ff8b76', paddingBottom: 8 }}>Storage is nearly full. Export and delete some pictures soon.</p>}
+            {share > 0.8 && <p style={{ color: 'var(--warn)', paddingBottom: 8 }}>Storage is nearly full. Export and delete some pictures soon.</p>}
           </>}
           <p className="small dim" style={{ paddingBottom: 12 }}>Everything stays in this browser on this device. It is not a backup: deleting Grain or clearing website data removes your pictures, and the browser can clear them if the device runs out of room. Export what matters.</p>
           {st && <Setting title="Protected storage" note={st.persisted ? 'The browser agreed not to clear Grain by itself.' : 'Asks the browser not to clear Grain when space runs low. Home Screen apps are more likely to get it.'}>
-            {st.persisted ? <span className="small" style={{ color: 'var(--wax)' }}>On</span> : <button className="btn slim" disabled={st.persisted === null} onClick={async () => { const ok = await navigator.storage.persist().catch(() => false); say(ok ? 'Storage is protected.' : 'The browser said no for now.'); setSt(await storageInfo()) }}>Ask</button>}
+            {st.persisted ? <span className="small" style={{ color: 'var(--dim)' }}>On</span> : <button className="btn slim" disabled={st.persisted === null} onClick={async () => { const ok = await navigator.storage.persist().catch(() => false); say(ok ? 'Storage is protected.' : 'The browser said no for now.'); setSt(await storageInfo()) }}>Ask</button>}
           </Setting>}
         </div></div>
 
@@ -55,7 +46,8 @@ export function SettingsSheet({ open }: { open: boolean }) {
           {!isStandalone() && <button className="btn" onClick={() => app.open({ kind: 'install' })}>Add to Home Screen</button>}
           <button className="btn" onClick={() => app.open({ kind: 'diagnostics' })}>Device check</button>
           <p className="small dim">Films, lenses and accessories are simulated in software. Exposure is changed in processing: {isIOS() ? 'Safari' : 'the browser'} gives web apps no control over ISO, shutter speed or focus.</p>
-          <dl className="facts" style={{ paddingTop: 8 }}>{CREDITS.map(([a, b]) => <div key={a}><dt>{a}</dt><dd className="small">{b}</dd></div>)}</dl>
+          <dl className="facts" style={{ paddingTop: 8 }}>{SCENES.map((x) => <div key={x.id}><dt>{x.name}</dt><dd>{x.by}</dd></div>)}<div><dt>Typefaces</dt><dd>Archivo and VT323</dd></div></dl>
+          <p className="small dim">Sample photographs are CC0, from Wikimedia Commons. Typefaces use the SIL Open Font License. The camera portraits were modelled and rendered for Grain.</p>
           <p className="small dim">Film and camera names mentioned as inspiration belong to their owners. Grain is not connected with them.</p>
         </div></div>
       </div></div>

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, FlipHorizontal2, LayoutGrid, Redo2, RotateCcw, RotateCw, Shuffle, Undo2, X } from 'lucide-react'
+import { FlipHorizontal2, Redo2, RotateCw, Shuffle, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FAMILIES, LIBRARY } from '../cameras'
 import { allCameras, cameraById, cameraFor, plainRecipe } from '../cameras/registry'
@@ -9,16 +9,16 @@ import { NO_CROP, type AdjustKey, type Recipe } from '../engine/recipe'
 import { newSeed } from '../engine/rng'
 import type { CameraProfile } from '../engine/types'
 import { toBlob } from '../media/decode'
-import { developNow, enqueue, freePic, loadPic, thumbFor, THUMB, type Pic } from '../media/darkroom'
+import { developNow, enqueue, freePic, loadPic, THUMB, type Pic } from '../media/darkroom'
 import { importPhoto } from '../media/shoot'
 import { analyse, reason, suggest, type Analysis } from '../media/suggest'
 import { importVideo, openVideo, processVideo, updateWiggle } from '../media/video'
 import { Viewfinder } from '../media/viewfinder'
 import { busy, fail, say, useApp } from '../state/app'
 import { liveRecipe, PHOTO_ASPECTS, useSettings } from '../state/settings'
-import { CameraArt } from '../ui/CameraArt'
+import { Compare, Contact } from '../ui/icons'
 import { GearPanel } from '../ui/GearPanel'
-import { Chips, Dial, Sheet, useBlobUrl, useSeen } from '../ui/kit'
+import { Chips, Dial, Sheet, useSeen } from '../ui/kit'
 
 type Tab = 'film' | 'light' | 'effects' | 'lens' | 'frame' | 'crop'
 const LIGHT: [AdjustKey, string][] = [['exposure', 'Exposure'], ['contrast', 'Contrast'], ['highlights', 'Highlights'], ['shadows', 'Shadows'], ['whites', 'Whites'], ['blacks', 'Blacks'], ['temperature', 'Warmth'], ['tint', 'Tint'], ['saturation', 'Saturation'], ['vibrance', 'Vibrance'], ['fade', 'Fade'], ['sharpness', 'Sharpness']]
@@ -58,40 +58,14 @@ export function ImportButton({ label = 'Import', className = 'btn main', onDone 
 
 export function StudioScreen({ active }: { active: boolean }) {
   const editing = useApp((s) => s.editing)
-  const item = useLiveQuery(async () => (editing ? ((await db.items.get(editing)) ?? null) : null), [editing])
-  if (!editing || item === null) return <Desk active={active} />
+  // Tagged with the id it answers for: right after a change the query still holds the previous answer.
+  const found = useLiveQuery(async () => ({ id: editing, item: editing ? ((await db.items.get(editing)) ?? null) : null }), [editing])
+  const item = found?.id === editing ? found.item : undefined
+  // The studio exists only around a picture.
+  useEffect(() => { if (active && (!editing || item === null)) { useApp.getState().edit(null); useApp.getState().go('gallery') } }, [active, editing, item])
+  if (!editing || item === null) return null
   if (!item || item.id !== editing) return <section className="screen studio" hidden={!active} />
   return <Editor key={item.id} item={item} active={active} />
-}
-
-function Desk({ active }: { active: boolean }) {
-  const recent = useLiveQuery(() => db.items.orderBy('takenAt').reverse().filter((i) => !i.baked || !!i.frames).limit(12).toArray(), []) ?? []
-  return (
-    <section className="screen" hidden={!active} aria-label="Studio">
-      <div className="head"><h1>Studio</h1></div>
-      <div className="scroll">
-        {recent.length ? (<>
-          <p className="pad dim" style={{ paddingBottom: 14 }}>Pick a picture to develop again. The original is never changed.</p>
-          <div className="sheet-grid">{recent.map((i) => <MiniCell key={i.id} item={i} />)}</div>
-          <div className="pad" style={{ padding: '22px 20px' }}><ImportButton label="Import from Photos" className="btn main" onDone={(d) => useApp.getState().edit(d[0].id)} /></div>
-        </>) : (
-          <div className="empty">
-            <CameraArt className="art" body={cameraById('fold70').body} />
-            <h2>Bring in a picture</h2>
-            <p>Import a photo or video, or take one with the camera. You can change its film as often as you like.</p>
-            <ImportButton label="Import from Photos" onDone={(d) => useApp.getState().edit(d[0].id)} />
-          </div>)}
-      </div>
-    </section>
-  )
-}
-
-function MiniCell({ item }: { item: Item }) {
-  const [ref, seen] = useSeen<HTMLButtonElement>()
-  const [b, setB] = useState<Blob | null>(null)
-  useEffect(() => { let on = true; if (seen) thumbFor(item).then((x) => on && setB(x), () => {}); return () => { on = false } }, [seen, item.id, item.rev]) // eslint-disable-line
-  const url = useBlobUrl(b)
-  return <button ref={ref} className="cell" aria-label={`Edit picture from ${new Date(item.takenAt).toLocaleDateString()}`} onClick={() => useApp.getState().edit(item.id)}>{url && <img src={url} alt="" />}</button>
 }
 
 /** Small renders of this picture through any camera. */
@@ -310,55 +284,65 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
     <div className="knobs" role="group">{list.map(([k, n]) => <button key={k} className={`knob ${r.adjust[k] ? 'set-v' : ''}`} aria-pressed={sel === k} onClick={() => pickKnob(k)}><b>{Math.round((r.adjust[k] ?? 0) * 100)}</b>{n}</button>)}</div>
   )
 
+  /** A dot marks the tabs that hold a change. */
+  const own = cameraFor(r)
+  const touched: Record<Tab, boolean> = {
+    film: r.intensity !== 1, light: LIGHT.some(([k]) => r.adjust[k]), effects: EFFECTS.some(([k]) => r.adjust[k]), lens: Object.keys(r.gear).length > 0,
+    frame: r.frame !== (own.frame ?? 'none') || r.stamp !== (own.stamp ?? 'none'), crop: JSON.stringify({ ...r.crop, aspect: '' }) !== JSON.stringify({ ...NO_CROP, aspect: '' }) || r.crop.aspect !== item.recipe.crop.aspect,
+  }
+  const clearable = Object.keys(r.adjust).length > 0 || Object.keys(r.gear).length > 0 || r.intensity !== 1
+
   return (
     <section className="screen studio" hidden={!active} aria-label="Studio editor">
       <div className="studio-top">
-        <button className={leaving ? 'btn slim danger' : 'icon'} aria-label="Close without saving" onClick={leave}>{leaving ? 'Discard changes?' : <X size={23} />}</button>
+        <button className={leaving ? 'link danger' : 'icon'} aria-label="Close without saving" onClick={leave}>{leaving ? 'Discard changes?' : <X size={23} />}</button>
         <span className="grow" />
         <button className="icon" aria-label="Undo" disabled={!hist.past.length} onClick={undo}><Undo2 size={21} /></button>
         <button className="icon" aria-label="Redo" disabled={!hist.future.length} onClick={redo}><Redo2 size={21} /></button>
-        <button className="icon" aria-label="Reset adjustments" disabled={!Object.keys(r.adjust).length && !Object.keys(r.gear).length && r.intensity === 1} onClick={() => change({ adjust: {}, gear: {}, intensity: 1 })}><RotateCcw size={20} /></button>
-        <button className="icon" aria-label="Compare cameras" onClick={() => setCompare(true)}><LayoutGrid size={20} /></button>
-        <button className="btn main slim" style={{ margin: '0 8px 0 6px' }} disabled={saving} onClick={done}>{saving ? 'Saving…' : batch.length > 1 ? `Apply to ${batch.length}` : <><Check size={17} />Done</>}</button>
+        <button className={`icon ${holding ? 'on' : ''}`} aria-label="Hold to see the original" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setHolding(true) }} onPointerUp={() => setHolding(false)} onPointerCancel={() => setHolding(false)}
+          onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') setHolding(true) }} onKeyUp={() => setHolding(false)}><Compare /></button>
+        <button className="btn main slim" style={{ margin: '0 8px 0 8px' }} disabled={saving} onClick={done}>{saving ? 'Saving…' : batch.length > 1 ? `Apply to ${batch.length}` : 'Done'}</button>
       </div>
       <div className="table" ref={table} {...gestures}>
         <canvas ref={view} aria-label="Picture being edited" />
         {!pic && !isVideo && <div className="spin" style={{ position: 'absolute' }} />}
-        {holding && <div className="hint glass">Original</div>}
+        {holding && <div className="hint">Original</div>}
         {progress !== null && <div className="notice"><h2>Developing the video</h2><p>This takes as long as the clip. Keep Grain open.</p><div className="meter" style={{ width: 200 }}><i style={{ width: `${progress * 100}%` }} /></div><button className="btn" onClick={() => abort.current?.abort()}>Cancel</button></div>}
       </div>
       <div className="tools" inert={progress !== null}>
-        <div className="panel" style={{ height: 186 }}>
+        <div className="panel">
           {tab === 'film' && (<>
-            <Chips label="Camera family" value={family} onChange={setFamily} options={[{ id: 'suggested', name: 'Suggested' }, { id: 'favs', name: 'Favourites' }, ...(hasCustom ? [{ id: 'custom', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />
-            <div className="looks" style={{ marginTop: 9 }} title={info && family === 'suggested' ? reason(info) : undefined}>
+            <div className="tray-top"><Chips label="Camera family" value={family} onChange={setFamily} options={[{ id: 'suggested', name: 'Suggested' }, { id: 'favs', name: 'Favourites' }, ...(hasCustom ? [{ id: 'custom', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />
+              <button className="icon" aria-label="Compare cameras" onClick={() => setCompare(true)}><Contact /></button></div>
+            <div className="looks" title={info && family === 'suggested' ? reason(info) : undefined}>
               {looks.map((c) => <LookButton key={c.id} small={small} r={r} cam={c} on={c.id === r.camera} onPick={pick} />)}
               {!looks.length && <p className="dim small" style={{ padding: '24px 0' }}>Tap the heart on a camera to keep it here.</p>}
             </div>
-            <label className="row pad" style={{ height: 34, gap: 10, marginTop: 2 }}><span className="small dim">Strength</span><input type="range" min={0} max={100} value={Math.round(r.intensity * 100)} aria-label="Film strength" onChange={(e) => set({ intensity: Number(e.target.value) / 100 })} onPointerUp={commit} onKeyUp={commit} /><span className="small num" style={{ width: 28, textAlign: 'right' }}>{Math.round(r.intensity * 100)}</span></label>
+            <label className="strength"><span>Strength</span><input type="range" min={0} max={100} value={Math.round(r.intensity * 100)} aria-label="Film strength" onChange={(e) => set({ intensity: Number(e.target.value) / 100 })} onPointerUp={commit} onKeyUp={commit} /><output>{Math.round(r.intensity * 100)}</output></label>
           </>)}
-          {tab === 'light' && <>{knob(LIGHT, adj, setAdj)}<Dial label={LIGHT.find(([k]) => k === adj)![1]} value={r.adjust[adj] ?? 0} onChange={(v) => setAdjust(adj, v)} onCommit={commit} /></>}
+          {tab === 'light' && <>{knob(LIGHT, adj, setAdj)}<Dial label={LIGHT.find(([k]) => k === adj)![1]} value={r.adjust[adj] ?? 0} onChange={(v) => setAdjust(adj, v)} onCommit={commit} />
+            <div className="quiet"><button aria-label="Reset adjustments" disabled={!clearable} onClick={() => change({ adjust: {}, gear: {}, intensity: 1 })}>Reset all adjustments</button></div></>}
           {tab === 'effects' && <>{knob(EFFECTS, fx, setFx)}
             <Dial label={EFFECTS.find(([k]) => k === fx)![1]} value={r.adjust[fx] ?? 0} onChange={(v) => setAdjust(fx, v)} onCommit={commit} />
-            <div style={{ textAlign: 'center' }}><button className="btn slim" onClick={() => change({ seed: newSeed() })}><Shuffle size={15} />New grain, leak and dust pattern</button></div></>}
-          {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={commit} />}
-          {tab === 'frame' && (<div style={{ display: 'grid', gap: 14 }}>
+            <div className="quiet"><button onClick={() => change({ seed: newSeed() })}><Shuffle size={16} />New pattern of grain, leaks and dust</button></div></>}
+          {tab === 'lens' && <GearPanel gear={r.gear} gel={r.gel} onGear={(gear) => set({ gear })} onGel={(gel) => set({ gel })} onCommit={commit} notes />}
+          {tab === 'frame' && (<div style={{ display: 'grid', gap: 12 }}>
             <Chips label="Border" value={r.frame} onChange={(frame) => change({ frame })} options={FRAMES.map((f) => ({ id: f.id, name: f.name === 'None' ? 'No border' : f.name }))} />
             <Chips label="Date stamp" value={r.stamp} onChange={(stamp) => change({ stamp })} options={[{ id: 'none', name: 'No date' }, { id: 'led', name: 'Quartz date' }, { id: 'digicam', name: 'Digicam' }, { id: 'camcorder', name: 'Camcorder' }]} />
           </div>)}
           {tab === 'crop' && (<>
             <Chips label="Aspect ratio" value={ratio} onChange={(aspect) => change({ crop: { ...r.crop, aspect, x: 0, y: 0 } })} options={[{ id: 'original', name: 'Original' }, ...PHOTO_ASPECTS.map((a) => { const [w, h] = a.split(':'); const id = turned && a !== '2.39:1' ? `${h}:${w}` : a; return { id, name: id } })]} />
             <Dial label="Straighten" min={-20} max={20} step={0.1} value={r.crop.angle} onChange={(angle) => set({ crop: { ...r.crop, angle } })} onCommit={commit} format={(v) => `${v > 0 ? '+' : ''}${v.toFixed(1)}°`} />
-            <div className="row" style={{ justifyContent: 'center', gap: 8 }}>
-              <button className="btn slim" onClick={() => change({ crop: { ...r.crop, rot: (r.crop.rot + 1) % 4, x: 0, y: 0 } })}><RotateCw size={15} />Rotate</button>
-              <button className="btn slim" onClick={() => change({ crop: { ...r.crop, flip: !r.crop.flip } })}><FlipHorizontal2 size={15} />Flip</button>
-              {ratio !== 'original' && aw !== ah && <button className="btn slim" onClick={() => change({ crop: { ...r.crop, aspect: `${ah}:${aw}`, x: 0, y: 0 } })}>Turn frame</button>}
-              <button className="btn slim" onClick={() => change({ crop: { ...NO_CROP } })}>Reset</button>
+            <div className="quiet">
+              <button onClick={() => change({ crop: { ...r.crop, rot: (r.crop.rot + 1) % 4, x: 0, y: 0 } })}><RotateCw size={17} />Rotate</button>
+              <button onClick={() => change({ crop: { ...r.crop, flip: !r.crop.flip } })}><FlipHorizontal2 size={17} />Flip</button>
+              {ratio !== 'original' && aw !== ah && <button onClick={() => change({ crop: { ...r.crop, aspect: `${ah}:${aw}`, x: 0, y: 0 } })}>Turn frame</button>}
+              <button onClick={() => change({ crop: { ...NO_CROP } })}>Reset</button>
             </div></>)}
         </div>
-        {isVideo && <div className="pad" style={{ paddingBottom: 8 }}><button className="btn slim" style={{ width: '100%' }} onClick={exportVideo}>Save a developed copy</button></div>}
+        {isVideo && <div className="pad" style={{ paddingBottom: 4 }}><button className="btn slim" style={{ width: '100%' }} onClick={exportVideo}>Save a developed copy</button></div>}
         <div className="tabs" role="tablist">
-          {(['film', 'light', 'effects', 'lens', 'frame', 'crop'] as Tab[]).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
+          {(['film', 'light', 'effects', 'lens', 'frame', 'crop'] as Tab[]).map((t) => <button key={t} role="tab" className={touched[t] ? 'changed' : ''} aria-selected={tab === t} onClick={() => setTab(t)}>{t[0].toUpperCase() + t.slice(1)}</button>)}
         </div>
       </div>
       <CompareSheet open={compare} onClose={() => setCompare(false)} small={small} r={r} info={info} onPick={(c) => { pick(c); setCompare(false) }} />
@@ -369,7 +353,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
 function CompareCell({ small, r, cam, on, onPick, ratio }: { small: Pic | null; r: Recipe; cam: CameraProfile; on: boolean; onPick: (c: CameraProfile) => void; ratio: number }) {
   const [ref, seen] = useSeen<HTMLButtonElement>('400px')
   const url = useLook(small, r, cam, seen, 400)
-  return <button ref={ref} aria-pressed={on} onClick={() => onPick(cam)} style={{ aspectRatio: Math.min(Math.max(ratio, 0.75), 1.4) }}>{url && <img src={url} alt="" />}<span>{cam.name}</span></button>
+  return <button ref={ref} aria-pressed={on} onClick={() => onPick(cam)}><div className="t" style={{ aspectRatio: Math.min(Math.max(ratio, 0.75), 1.4) }}>{url && <img src={url} alt="" />}</div><span>{cam.name}</span></button>
 }
 
 function CompareSheet({ open, onClose, small, r, info, onPick }: { open: boolean; onClose: () => void; small: Pic | null; r: Recipe; info: Analysis | null; onPick: (c: CameraProfile) => void }) {

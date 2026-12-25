@@ -46,7 +46,7 @@ const edgeText = (c: Ctx, t: string, x: number, y: number, size: number, rot = 0
   c.fillStyle = amber
   c.shadowColor = 'rgba(255,130,30,.7)'
   c.shadowBlur = size * 0.35
-  c.font = `600 ${size}px "National Park Variable", sans-serif`
+  c.font = `600 ${size}px Archivo, sans-serif`
   c.textBaseline = 'middle'
   c.fillText(t, 0, 0)
   c.restore()
@@ -126,7 +126,7 @@ export const FRAMES: FrameDef[] = [
   { id: 'slide', name: 'Slide mount', pad: (a) => (a >= 1 ? [0.36, 0.17, 0.36, 0.17] : [0.17, 0.36, 0.17, 0.36]), radius: 0.03, draw: (c, W, H, b, r) => {
     paper(c, W, H, '#e8e4da', r, 0.07)
     c.fillStyle = '#7b4a2c'
-    c.font = `650 ${b.s * 0.062}px "National Park Variable", sans-serif`
+    c.font = `650 ${b.s * 0.062}px Archivo, sans-serif`
     c.textBaseline = 'middle'
     c.textAlign = 'center'
     const wide = b.w >= b.h
@@ -136,7 +136,7 @@ export const FRAMES: FrameDef[] = [
     const M = wide ? H : W
     c.fillText('Grain colour slide', L / 2, b.s * 0.17)
     c.fillStyle = 'rgba(40,36,30,.55)'
-    c.font = `500 ${b.s * 0.036}px "National Park Variable", sans-serif`
+    c.font = `500 ${b.s * 0.036}px Archivo, sans-serif`
     c.fillText('View from this side', L / 2, M - b.s * 0.18)
     c.restore()
     c.strokeStyle = 'rgba(40,30,20,.35)'

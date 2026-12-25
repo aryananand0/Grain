@@ -25,8 +25,8 @@ The camera only works over HTTPS (or on localhost), which Vercel provides.
 ## Install on iPhone
 
 1. Open the site in Safari.
-2. Tap Share. On iOS 27 it is behind the page menu beside the address.
-3. Tap View More, then Add to Home Screen. Leave "Open as Web App" on.
+2. Tap Share. On iOS 26 with the compact address bar it is behind the "…" button; on iOS 27 it is in the page menu beside the address.
+3. Tap Add to Home Screen, behind View More if you do not see it. Leave "Open as Web App" on.
 4. Open Grain once while online and allow the camera. After that it works offline.
 
 Install before you start taking pictures: those taken in Safari stay in Safari. Updates download in the background and wait for you to tap Restart.
@@ -40,32 +40,43 @@ Install before you start taking pictures: those taken in Safari stay in Safari. 
 
 There is no worker or OffscreenCanvas. The work is on the GPU, and a second code path was not worth it.
 
-`node scripts/icon.mjs` redraws the icons. After an intended change to the looks, refresh the references with `UPDATE_LOOKS=1 npm run test:e2e`.
+`node scripts/icon.mjs` redraws the icons and `node scripts/launch.mjs` the black launch pictures. The camera portraits in `public/cameras` are original 3D models: `scripts/art` builds and path-traces them (its header lists the three packages it needs; the app itself does not use them), and `scripts/art/pack.sh` shrinks the result. `scripts/shots.mjs` photographs every screen. After an intended change to the looks, refresh the references with `UPDATE_LOOKS=1 npm run test:e2e`.
+
+## Design
+
+Grey is neutral and photographs own the colour. The one accent, the orange of a developed negative, marks a value you changed. There is no tab bar: gallery, shutter and loaded camera stay in the same three places on every main screen. [Before and after](docs/screens/before-after.jpg), [all screens](docs/screens/screens.jpg), [all cameras](docs/screens/cameras.jpg).
 
 ## What has been checked
 
-| | Unit tests | Chromium and WebKit on a Mac | iOS 27 Simulator | iPhone |
+| | Unit tests | Chromium and WebKit on a Mac | iOS Simulator | iPhone |
 | --- | --- | --- | --- | --- |
-| Cameras, colour, LUTs, recipes, storage | Yes | Yes | | |
-| Photo capture, gallery, export to Photos | | Yes | Yes | No |
+| Cameras, colour, LUTs, recipes, storage | Yes | Yes | | No |
+| Layout at iPhone 15 Pro size, 393 × 793 | | Chromium | 18.2 in Safari | No |
+| First run, camera permission, live finder, photo | | Yes | 27.0 | No |
+| Install, offline start, update notice | | Offline | 27.0 | No |
 | Double, half, burst, timer, interruptions | | Chromium | | No |
-| Video recording | | Chromium | Without sound | No |
-| Imported video export | | Yes | Yes | No |
-| HEIC import | | WebKit | Yes | No |
-| Install, update, offline start and capture | | Offline | Yes | No |
-| Landscape layout | | Yes | No | No |
+| Video recording | | Chromium | 27.0, older build, without sound | No |
+| Imported video export, export to Photos | | Yes | 27.0, older build | No |
+| HEIC import | | WebKit | 27.0, older build | No |
+| Landscape layout | | Chromium | No | No |
 
-Speed on an M4 Mac, **not an iPhone**:
+No iOS 26 simulator was available, and nothing has been run on a physical iPhone. [The checklist](docs/iphone-checklist.md) covers what to try on an iPhone 15 Pro. [Feature parity](docs/feature-parity.md) lists what a web app cannot do.
 
-| | Chromium | iOS 27 Simulator |
+Speed on an M4 Mac in Chromium, **not an iPhone**, median of three to five runs of the first version and this one:
+
+| | First version | Now |
 | --- | --- | --- |
-| Develop 12 megapixels | 76 ms | 144 ms |
-| Switch camera, uncached | 14 ms | 35 ms |
-| App ready | 100 ms | 187 ms |
-| Viewfinder | 28 fps | 30 fps |
+| Develop 12 megapixels | 76 ms | 74 ms |
+| Switch camera, uncached | 14 ms | 16 ms |
+| Viewfinder | 30 fps | 30 fps |
+| First live picture | 161 ms | 145 ms |
+| First live picture, processor slowed 4 times | 387 ms | 329 ms |
+| Main thread blocked in the first 2.5 s, slowed 4 times | 110 to 212 ms | about 270 ms |
+| Time lost to slow frames, 3 s of scrolling the cameras | 313 ms | 240 ms |
+| Memory held by scripts | 28 MB | 25 MB |
 
-Nothing has been run on a physical iPhone yet. [The checklist](docs/iphone-checklist.md) covers what to try. [Feature parity](docs/feature-parity.md) lists what a web app cannot do.
+The first visit now downloads about 5 MB in the background for offline use, mostly camera portraits and sample photographs.
 
 ## Credits
 
-Sample pictures: Pagoda by Daniel Buechele and Dahlia by vultilion, both CC BY 2.0, resized. Portrait by NASA and Night launch by SpaceX, public domain. Coffee by Rachel Michetti and Cat by Stefan van der Walt, CC0. Typefaces: National Park and VT323, SIL Open Font License. Film and camera names mentioned as inspiration belong to their owners; Grain is not connected with them.
+Sample photographs, all CC0, from Wikimedia Commons: "Stockholm man with headphones" by Yingchou Han, "Girl with Afro 2" by William Stitt, "Woman eating at counter" by Guillaume Bolduc, "Kimono-clad woman with flowers in hair" by Alexandre Chambon, "Vintage Havanna" by David Braud, "Kayaks on a mountain lake" by Matheus Bandoch, "Storefronts at night" by Mac Glassford, "Taxi car in an urban area of Tsim Sha Tsui" by Dan Riñon, "Facade view of buildings" by Marius Badstuber, "Beach Picnic" by Scott Webb. Typefaces: Archivo and VT323, SIL Open Font License. Film and camera names mentioned as inspiration belong to their owners; Grain is not connected with them.

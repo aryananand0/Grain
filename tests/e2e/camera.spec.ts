@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { count, look, nav, rows, watch } from './helpers'
+import { count, look, nav, open, rows, watch } from './helpers'
 
 const shutter = 'Take picture'
 test.beforeEach(async ({ page }) => {
-  await page.goto('/')
+  await open(page)
   await expect(page.getByRole('button', { name: shutter })).toBeEnabled({ timeout: 15_000 })
 })
 
@@ -13,7 +13,7 @@ test('opens straight into a live, filtered viewfinder', async ({ page }) => {
   const a = await finder.screenshot()
   await page.waitForTimeout(400)
   expect(a.equals(await finder.screenshot())).toBe(false) // it moves
-  await expect(page.locator('.finder').getByRole('button', { name: '2 times zoom, digital' })).toBeVisible() // honest label
+  await expect(page.getByRole('button', { name: '2 times zoom, digital' })).toBeVisible() // honest label
   expect(errors).toEqual([])
 })
 
@@ -65,15 +65,16 @@ test('the recording contains the film look and sound, not the raw camera', async
   // A black and white film on a colour scene: any colour left in the file would mean the raw feed was recorded.
   await page.evaluate(() => { const s = JSON.parse(localStorage['grain-settings']); s.state.camera = 'silver400'; s.state.stamp = 'none'; localStorage['grain-settings'] = JSON.stringify(s) }).catch(() => {})
   await nav(page, 'Collection')
+  await page.getByRole('button', { name: 'Search' }).click()
   await page.getByLabel('Search cameras').fill('Tri-X')
-  await page.locator('.unit').first().click()
+  await page.locator('.tile').first().click()
   await page.getByRole('button', { name: 'Load this camera' }).click()
   await page.getByRole('button', { name: 'Video', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Record' })).toBeEnabled({ timeout: 10_000 })
   await page.waitForTimeout(500)
   await page.getByRole('button', { name: 'Record' }).click()
   await expect(page.getByRole('timer')).toHaveText('0:02', { timeout: 8000 })
-  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Gallery' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Open gallery' })).toBeHidden() // nothing leads away from a recording
   await page.getByRole('button', { name: 'Stop recording' }).click()
   await count(page, 1)
   const [v] = await rows(page)
@@ -114,24 +115,41 @@ test('a camera taken away by another app offers a way back', async ({ page }) =>
 
 test('works with no network after the first visit, including taking a picture', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready)
-  await expect.poll(() => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).length))).reduce((a, b) => a + b, 0))).toBeGreaterThan(15)
+  await expect.poll(() => page.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).length))).reduce((a, b) => a + b, 0))).toBeGreaterThan(100)
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('button', { name: shutter })).toBeEnabled({ timeout: 15_000 })
   await page.getByRole('button', { name: shutter }).click()
   await count(page, 1)
   await nav(page, 'Collection')
-  await expect(page.locator('.unit img.print').first()).toBeVisible()
+  await expect(page.locator('.tile img.photo').first()).toBeVisible()
 })
 
-test('the chosen camera stays in the middle of the strip, upright and on its side', async ({ page }) => {
-  for (const [width, height] of [[402, 812], [812, 402]]) {
-    await page.setViewportSize({ width, height })
-    await page.reload()
-    const off = () => page.getByRole('group', { name: 'Cameras' }).evaluate((s) => {
-      const a = s.getBoundingClientRect(), b = s.querySelector('[aria-pressed=true]')!.getBoundingClientRect()
-      return Math.abs(a.left + a.width / 2 - b.left - b.width / 2)
-    })
-    await expect.poll(off).toBeLessThan(6)
+test('the picker keeps the chosen camera in view, and swiping the finder changes it', async ({ page }) => {
+  await page.getByRole('button', { name: /Change camera$/ }).click()
+  const shelf = page.getByRole('group', { name: 'Cameras within reach' })
+  await shelf.getByRole('button', { name: 'Square 600' }).click()
+  await expect(page.getByRole('button', { name: 'About Square 600' })).toBeVisible()
+  await expect(shelf.locator('[aria-pressed=true]')).toBeInViewport()
+  const f = (await page.locator('.finder').boundingBox())!
+  await page.mouse.move(f.x + f.width * 0.3, f.y + 200); await page.mouse.down(); await page.mouse.move(f.x + f.width * 0.8, f.y + 200, { steps: 4 }); await page.mouse.up()
+  await expect(page.getByRole('button', { name: 'About Pico 4' })).toBeVisible()
+})
+
+test('the finder fills an iPhone 15 Pro and never moves when controls open', async ({ page }) => {
+  // Installed on that phone the page is 393 × 793; the home indicator takes another 34.
+  await page.setViewportSize({ width: 393, height: 793 })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 34, left: 0, right: 0 } } as any)
+  const box = async () => { const b = (await page.locator('.finder').boundingBox())!; return [b.x, b.y, b.width, b.height].map(Math.round) }
+  await expect.poll(box).toEqual([0, 44, 393, 524])
+  for (const open of ['Light and colour', 'Accessories']) {
+    await page.getByRole('button', { name: open }).click()
+    expect(await box()).toEqual([0, 44, 393, 524])
+    await page.getByRole('button', { name: 'Close controls' }).click()
   }
+  await page.getByRole('button', { name: /Change camera$/ }).click()
+  expect(await box()).toEqual([0, 44, 393, 524])
+  const s = (await page.getByRole('button', { name: shutter }).boundingBox())!
+  expect(s.y + s.height).toBeLessThan(793 - 34)
 })

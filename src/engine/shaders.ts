@@ -31,6 +31,9 @@ vec4 un(vec4 v){ return v; }
 
 /** Lens geometry and scene exposure, shared so the glow prepass sees exactly what the film sees. */
 const SCENE = `
+#ifndef SRC
+#define SRC(t,p) texture(t,p)
+#endif
 uniform sampler2D uSrc, uSrc2;
 uniform mat3 uMat, uMat2;
 uniform vec2 uAsp;        // window size with the short side = 1
@@ -54,9 +57,9 @@ float fishMask(vec2 uv){
   return (1.-smoothstep(.955,1.,r))*mix(1.,.55,smoothstep(.6,.97,r));
 }
 vec3 encAt(vec2 w){
-  vec3 c=texture(uSrc, clamp((uMat*vec3(w,1.)).xy,0.,1.)).rgb;
+  vec3 c=SRC(uSrc, clamp((uMat*vec3(w,1.)).xy,0.,1.)).rgb;
   if(uDouble>0.){ // two exposures on one frame add light
-    vec3 d=toLin(texture(uSrc2, clamp((uMat2*vec3(w,1.)).xy,0.,1.)).rgb);
+    vec3 d=toLin(SRC(uSrc2, clamp((uMat2*vec3(w,1.)).xy,0.,1.)).rgb);
     c=toSrgb(min(toLin(c)*(1.-.38*uDouble)+d*.62*uDouble, 1.));
   }
   return c;
@@ -71,7 +74,8 @@ float shading(vec2 uv){
 }
 `
 
-export const GLOW_SRC = HEAD + SCENE + `
+/** Reads the source at full size whatever the output is: averaging a small light first would hide it from the halation threshold. */
+export const GLOW_SRC = HEAD + '\n#define SRC(t,p) textureLod(t,p,0.)\n' + SCENE + `
 uniform vec2 uPx; uniform int uTaps; uniform float uHalThr;
 void main(){
   vec3 s=vec3(0.); float a=0.;
@@ -135,8 +139,13 @@ uniform float uChroma, uBits;
 uniform float uGel; uniform vec3 uGelA, uGelB; uniform vec2 uGelDir;
 
 vec3 lookup(vec3 x){
-  vec3 u=log2(48.*max(x,0.)+1.)/9.172427;
-  return texture(uLut, clamp(u,0.,1.)*((uLutN-1.)/uLutN)+.5/uLutN).rgb;
+  // Tetrahedral: greys stay exactly on the cube's diagonal, where box interpolation would ripple into rings in a smooth sky.
+  vec3 u=clamp(log2(48.*max(x,0.)+1.)/9.172427,0.,1.)*(uLutN-1.);
+  vec3 b=min(floor(u),uLutN-2.), f=u-b;
+  vec3 g=step(f.yzx,f.xyz), l=1.-g;
+  ivec3 i=ivec3(b), i1=ivec3(min(g.xyz,l.zxy)), i2=ivec3(max(g.xyz,l.zxy));
+  float hi=max(max(f.x,f.y),f.z), lo=min(min(f.x,f.y),f.z), mid=f.x+f.y+f.z-hi-lo;
+  return texelFetch(uLut,i,0).rgb*(1.-hi)+texelFetch(uLut,i+i1,0).rgb*(hi-mid)+texelFetch(uLut,i+i2,0).rgb*(mid-lo)+texelFetch(uLut,i+1,0).rgb*lo;
 }
 vec3 leaks(vec2 uv){
   vec3 s=vec3(0.);
@@ -215,7 +224,8 @@ void main(){
   x=mix(x, gt.rgb*.45+gw.rgb*.55, clamp(uDiffuse*.55,0.,.9));
   x+=gw.rgb*uBloom*.22+max(gw.rgb-.9,0.)*uBloom*.4;
   float halo=gt.a*.6+gw.a*.55;
-  x+=uHalTint*halo*uHal*.55*(1.-.6*smoothstep(1.5,5.,lum(x)));
+  // Light bounced off the film base shows around a highlight, not inside it: there the layer is already spent.
+  x+=uHalTint*halo*uHal*.62*(1.-.94*smoothstep(.45,1.7,max(lum(x),x.r*.8)));
   x+=un(texture(uStreak,uv)).rgb*uStreakAmt;
   if(uLeak>0.) x+=leaks(uv)*uLeak*1.9;
   // --- film ---
@@ -235,10 +245,14 @@ void main(){
   if(uGrainAmt>0.){
     vec2 off=vec2(h1(uFrame*3u+1u),h1(uFrame*3u+2u)), off2=vec2(h1(uFrame*5u+3u),h1(uFrame*5u+4u));
     vec2 gp=uv*uAsp*uGrainCells/170.;
-    vec3 g=(texture(uGrain,gp+off).rgb+texture(uGrain,mat2(.8,.6,-.6,.8)*gp*1.31+off2).gbr-1.)*1.5;
-    g=mix(vec3(g.r+g.g+g.b)*.58, g, uGrainCol);
+    vec3 g=(texture(uGrain,gp+off).rgb+texture(uGrain,mat2(.8,.6,-.6,.8)*gp*1.31+off2).gbr-1.)*1.3;
+    g+=(texture(uGrain,mat2(.6,-.8,.8,.6)*gp*.43+off2.yx).brg-.5)*.75; // grains gather in loose clumps
+    g=mix(vec3(g.r+g.g+g.b)*.58, g, uGrainCol*.8);
+    g-=(g*g-.12)*.35; // dark specks are smaller and denser than light ones
     float amp=l<.5?mix(uGrainResp.x,uGrainResp.y,l*2.):mix(uGrainResp.y,uGrainResp.z,l*2.-1.);
-    y+=g*uGrainAmt*amp*.42*mix(.35,1.,smoothstep(0.,.08,l+.02))*fm;
+    // Bare paper and solid black hold no visible grain; it lives in the tones between.
+    vec3 room=pow(clamp(4.*y*(1.-y),0.,1.), vec3(.55));
+    y+=g*uGrainAmt*amp*.44*(.1+.9*room)*fm;
   }
   if(uChroma>0.){
     vec2 np=uv*uAsp*2.1; vec2 off=vec2(h1(uFrame*11u),h1(uFrame*13u+1u));
@@ -259,6 +273,7 @@ void main(){
 
 export const TAPE = HEAD + `
 uniform sampler2D uTex; uniform uint uFrame;
+uniform float uLinePx; // output pixels per tape line
 uniform float uLines,uLuma,uChromaBw,uBleed,uJit,uTrack,uNoise,uHead,uDrop,uScan,uRing;
 const mat3 Y=mat3(.299,.596,.211, .587,-.274,-.523, .114,-.322,.312);
 const mat3 R=mat3(1.,1.,1., .956,-.272,-1.106, .621,-.647,1.703);
@@ -283,13 +298,13 @@ void main(){
   vec2 np=vec2(uv.x*uLuma*.55,ln);
   float n=vnoise(np+vec2(h1(uFrame)*91.,0.),uFrame), n2=vnoise(np*vec2(.18,.5)+vec2(h1(uFrame+3u)*37.,0.),uFrame+5u);
   y+=((n-.5)*.75+(n2-.5)*.5)*uNoise*mix(.32,.12,y);
-  iq+=(vec2(vnoise(np*vec2(.12,.4),uFrame+11u),vnoise(np*vec2(.12,.4),uFrame+12u))-.5)*uNoise*.22;
+  iq+=(vec2(vnoise(np*vec2(.12,.4),uFrame+11u),vnoise(np*vec2(.12,.4),uFrame+12u))-.5)*uNoise*.15;
   y+=band*(h2(ivec2(int(uv.x*260.),li),uFrame)-.35)*.55; iq*=1.-band*.7;
   if(hs>0.){ y=mix(y,h2(ivec2(int(uv.x*200.),li),uFrame+2u)*.8,hs*.55); iq*=1.-hs*.6; }
   float d=h2(ivec2(li,int(uv.x*7.)),uFrame+21u);
   if(d<uDrop*.0045){ float x=fract(uv.x*7.); y=mix(y,.95,smoothstep(0.,.06,x)*(1.-smoothstep(.1,.75,x))*.85); }
   vec3 c=R*vec3(y,iq);
-  c*=1.-uScan*.16*mod(ln+float(uFrame&1u),2.);
+  c*=1.-uScan*.16*smoothstep(1.2,1.9,uLinePx)*mod(ln+float(uFrame&1u),2.);
   o=vec4(clamp(c,0.,1.),1.);
 }`
 

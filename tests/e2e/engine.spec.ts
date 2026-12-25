@@ -39,7 +39,7 @@ test('every camera matches its reference on daylight, portrait and night', async
   const GOLD = `tests/fixtures/looks-${browserName}.json`
   const now = await run(page, async (L) => {
     const out: Record<string, number[]> = {}
-    for (const s of ['pagoda', 'portrait', 'night']) { const p = await L.pic(s); for (const c of L.LIBRARY) out[`${c.id}/${s}`] = L.grid(L.developNow(p, L.newRecipe({ camera: c.id, seed: 7 }), { maxSide: 600, bare: true }), 3, 2) }
+    for (const s of ['lake', 'portrait', 'night']) { const p = await L.pic(s); for (const c of L.LIBRARY) out[`${c.id}/${s}`] = L.grid(L.developNow(p, L.newRecipe({ camera: c.id, seed: 7 }), { maxSide: 600, bare: true }), 3, 2) }
     return out
   })
   if (process.env.UPDATE_LOOKS || !existsSync(GOLD)) { writeFileSync(GOLD, JSON.stringify(now).replace(/\],/g, '],\n')); return }
@@ -51,7 +51,7 @@ test('every camera matches its reference on daylight, portrait and night', async
 
 test('the same seed gives the same picture, another seed does not', async ({ page }) => {
   const r = await run(page, async (L) => {
-    const p = await L.pic('coffee')
+    const p = await L.pic('diner')
     const shot = (seed: number) => L.pixels(L.developNow(p, L.newRecipe({ camera: 'weekender', seed, adjust: { leak: 1, dust: 1, grain: 0.5 } }), { maxSide: 800 })).data
     const diff = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let s = 0; for (let i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]); return s / a.length }
     const a = shot(5), b = shot(5), c = shot(6)
@@ -63,7 +63,7 @@ test('the same seed gives the same picture, another seed does not', async ({ pag
 
 test('preview and full-size export show the same picture', async ({ page }) => {
   const r = await run(page, async (L) => {
-    const s = await L.pic('pagoda')
+    const s = await L.pic('lake')
     const big = document.createElement('canvas'); big.width = 3840; big.height = Math.round((3840 * s.h) / s.w)
     big.getContext('2d')!.drawImage(s.src, 0, 0, big.width, big.height)
     const p = { src: big, w: big.width, h: big.height }
@@ -76,6 +76,20 @@ test('preview and full-size export show the same picture', async ({ page }) => {
     return out
   })
   for (const [id, d] of Object.entries(r)) expect(d, id).toBeLessThan(9)
+})
+
+test('small lights glow as much in a small preview as in an export', async ({ page }) => {
+  // Averaging the picture down before the glow pass once hid street lamps from the halation threshold.
+  const r = await run(page, async (L) => {
+    const p = await L.pic('night'), out: Record<string, number> = {}
+    for (const id of ['neon800', 'stage500', 'porto400']) {
+      const f = (maxSide: number) => L.grid(L.developNow(p, L.newRecipe({ camera: id, seed: 7 }), { maxSide, bare: true }), 12, 8)
+      const a = f(560), b = f(1200)
+      out[id] = Math.abs(a.reduce((s: number, v: number, i: number) => s + v - b[i], 0) / a.length)
+    }
+    return out
+  })
+  for (const [id, d] of Object.entries(r)) expect(d, id).toBeLessThan(2.5)
 })
 
 test('EXIF orientation, rotation and flip land the right way up', async ({ page }) => {
@@ -101,7 +115,7 @@ test('EXIF orientation, rotation and flip land the right way up', async ({ page 
 
 test('a neutral recipe gives back the original colours', async ({ page }) => {
   const d = await run(page, async (L) => {
-    const p = await L.pic('pagoda')
+    const p = await L.pic('lake')
     const a = L.pixels(L.developNow(p, L.plainRecipe(L.newRecipe({ camera: 'x', seed: 1 })), { maxSide: 640 }))
     const k = document.createElement('canvas'); k.width = a.width; k.height = a.height; k.getContext('2d')!.drawImage(p.src, 0, 0, a.width, a.height)
     const b = L.pixels(k)
@@ -115,7 +129,7 @@ test('an imported LUT is applied, and an identity LUT changes nothing', async ({
   const r = await run(page, async (L) => {
     const cube = (f: (r: number, g: number, b: number) => number[]) => { const o = ['LUT_3D_SIZE 9']; for (let b = 0; b < 9; b++) for (let g = 0; g < 9; g++) for (let r = 0; r < 9; r++) o.push(f(r / 8, g / 8, b / 8).join(' ')); return L.parseCube(o.join('\n')) }
     L.rememberLut('same', cube((r, g, b) => [r, g, b])); L.rememberLut('swap', cube((r, g, b) => [b, g, r]))
-    const p = await L.pic('coffee')
+    const p = await L.pic('diner')
     const base = structuredClone(L.cameraById('porto400'))
     const g = (lutId?: string) => L.grid(L.developNow(p, L.newRecipe({ camera: 'c', seed: 3, profile: { ...base, id: 'c', lutId } }), { maxSide: 500, bare: true }))
     const a = g(), b = g('same'), c = g('swap')
@@ -128,7 +142,7 @@ test('an imported LUT is applied, and an identity LUT changes nothing', async ({
 
 test('the engine recovers after the GPU context is lost', async ({ page }) => {
   const r = await run(page, async (L) => {
-    const p = await L.pic('cat')
+    const p = await L.pic('garden')
     const e = new L.Engine(document.createElement('canvas'), { preserve: true })
     const rec = L.newRecipe({ camera: 'porto400', seed: 3 })
     const a = L.grid(L.developNow(p, rec, { maxSide: 400 }, e))

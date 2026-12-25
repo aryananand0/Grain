@@ -123,7 +123,7 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
   const hues = hueTable(c.hues)
   const black = c.black ?? [0, 0, 0]
   const white = c.white ?? [1, 1, 1]
-  const { sat = 1, satShadow = 1, satHigh = 1, density = 0, mono, infrared = 0 } = c
+  const { sat = 1, satShadow = 1, satHigh = 1, density = 0, purity = 0.72, mono, infrared = 0 } = c
   const tint = (t?: [number, number]) =>
     t ? [Math.cos((t[0] * Math.PI) / 180) * t[1], Math.sin((t[0] * Math.PI) / 180) * t[1]] : null
   const ts = tint(c.shadowTint)
@@ -135,18 +135,36 @@ export function filmTransform(c: ColorModel): (r: number, g: number, b: number, 
     let g = g0 * bal[1]
     let b = b0 * bal[2]
     if (infrared) {
-      // False-colour IR: the red record sees near-infrared (estimated from foliage-like green), green sees red, blue sees green.
-      const ir = Math.max(g * 1.55 - b * 0.55 + Math.max(g - r, 0) * 1.6, 0)
+      // False-colour IR: the red record sees near-infrared, green sees red, blue sees green. Infrared is estimated:
+      // leaves and skin reflect a lot of it, open sky almost none.
+      const ir = Math.max(g * 2 - b + Math.max(g - Math.max(r, b), 0) * 1.8 + Math.max(r - g, 0) * 0.6, 0)
       const nr = r + (ir - r) * infrared
       const ng = g + (r * 0.92 - g) * infrared
       const nb = b + (g * 0.55 + b * 0.45 - b) * infrared
       r = nr; g = ng; b = nb
     }
-    if (mono) r = g = b = Math.max(r * mono[0] + g * mono[1] + b * mono[2], 0)
+    if (mono) {
+      // Weigh the colours before highlight headroom is added, or every blue sky would count as pure white.
+      const top = Math.max(r, g, b, 1e-6)
+      const over = Math.max(top / 2.5, 1)
+      const k = compress(top / over) / top
+      r = g = b = expand(Math.min(Math.max((r * mono[0] + g * mono[1] + b * mono[2]) * k, 0), 1)) * over
+    }
     const mr = Math.max(mix[0] * r + mix[1] * g + mix[2] * b, 0)
     const mg = Math.max(mix[3] * r + mix[4] * g + mix[5] * b, 0)
     const mb = Math.max(mix[6] * r + mix[7] * g + mix[8] * b, 0)
-    let [L, A, B] = linToOklab(toLinear(curve(0, mr)), toLinear(curve(1, mg)), toLinear(curve(2, mb)))
+    let fr = toLinear(curve(0, mr)), fg = toLinear(curve(1, mg)), fb = toLinear(curve(2, mb))
+    // The same light with the stock's colour balance taken out again, so greys keep the tint the layers give them.
+    const ur = mr / bal[0], ug = mg / bal[1], ub = mb / bal[2]
+    const m = Math.max(ur, ug, ub)
+    if (purity && !mono && m > 1e-5) {
+      // Three separate curves alone bleach bright colours and grey out deep ones. Real stocks hold both, because
+      // their couplers work against that: develop this exposure as a grey, then give it the scene's own ratios.
+      fr += ((toLinear(curve(0, m * bal[0])) * ur) / m - fr) * purity
+      fg += ((toLinear(curve(1, m * bal[1])) * ug) / m - fg) * purity
+      fb += ((toLinear(curve(2, m * bal[2])) * ub) / m - fb) * purity
+    }
+    let [L, A, B] = linToOklab(fr, fg, fb)
     const C = Math.hypot(A, B)
     if (C > 1e-5 && !mono) {
       let h = (Math.atan2(B, A) * 180) / Math.PI

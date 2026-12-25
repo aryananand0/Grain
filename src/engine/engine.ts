@@ -184,13 +184,16 @@ export class Engine {
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 
-  setSource(s: Source, slot = 0) {
+  /** `shrink` averages pixels when the picture comes out much smaller than its source; without it fine detail breaks up. */
+  setSource(s: Source, slot = 0, shrink = false) {
     const gl = this.gl
     if (this.lost) return
     if (!this.src[slot]) this.src[slot] = this.texture(gl.LINEAR, gl.CLAMP_TO_EDGE)
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.src[slot])
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s)
+    if (shrink) gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, shrink ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
   }
 
   hasLut = (key: string) => this.luts.has(key)
@@ -282,7 +285,7 @@ export class Engine {
       const to = plain ? null : this.target('tape', iw, ih, false)
       const t = k.tape
       this.draw(this.program('tape', TAPE), to, {
-        uTex: img!.tex, uFrame: r.frame, uLines: t.lines, uLuma: t.luma, uChromaBw: t.chroma, uBleed: t.bleed, uJit: t.jitter, uTrack: t.tracking,
+        uTex: img!.tex, uFrame: r.frame, uLines: t.lines, uLinePx: ih / t.lines, uLuma: t.luma, uChromaBw: t.chroma, uBleed: t.bleed, uJit: t.jitter, uTrack: t.tracking,
         uNoise: t.noise, uHead: t.headSwitch, uDrop: t.dropout, uScan: t.scanline, uRing: t.ring,
       })
       img = to

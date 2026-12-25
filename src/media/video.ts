@@ -47,8 +47,25 @@ export async function importVideo(file: File, recipe: Recipe): Promise<Item> {
   } finally { close() }
 }
 
+/** How long a finished file really plays, or undefined where the browser cannot tell (recorded WebM). */
+async function lengthOf(blob: Blob) {
+  try { const { video, close } = await openVideo(blob); const d = video.duration; close(); return Number.isFinite(d) ? d : undefined } catch { return undefined }
+}
+export const cutShort = (made: number | undefined, wanted: number) => made !== undefined && Number.isFinite(wanted) && wanted - made > Math.max(0.6, wanted * 0.1)
+
+type VideoOpts = { mbps: number; tapeSound: boolean; onProgress: (p: number) => void; signal: AbortSignal }
+
+/** Encoding happens in real time, so a phone that is busy or hot can drop most of a clip. A short result is tried once more, never saved. */
+export async function processVideo(item: Item, recipe: Recipe, o: VideoOpts): Promise<Clip> {
+  for (let go = 0; go < 2; go++) {
+    const clip = await playThrough(item, recipe, o)
+    if (!cutShort(await lengthOf(clip.blob), item.duration ?? NaN)) return clip
+  }
+  throw new Error('The phone could not keep up, so parts of the video were missing and nothing was saved. Close other apps, let the phone cool, and try again.')
+}
+
 /** Plays the clip through the engine and records it. Takes as long as the clip, because browsers encode in real time. */
-export async function processVideo(item: Item, recipe: Recipe, o: { mbps: number; tapeSound: boolean; onProgress: (p: number) => void; signal: AbortSignal }): Promise<Clip> {
+async function playThrough(item: Item, recipe: Recipe, o: VideoOpts): Promise<Clip> {
   const { video, close } = await openVideo(await getBlob(item.orig))
   const canvas = document.createElement('canvas')
   // Safari only composites canvases that are in the document.

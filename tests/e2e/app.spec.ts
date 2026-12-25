@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
-import { card, count, nav, rows, watch } from './helpers'
+import { card, count, nav, open, rows, watch } from './helpers'
 
 const sample = (n: string) => `public/samples/${n}.jpg`
 async function bring(page: Page, files: string[]) {
@@ -8,20 +8,50 @@ async function bring(page: Page, files: string[]) {
   await nav(page, 'Gallery')
   await page.getByRole('region', { name: 'Gallery' }).getByTestId('import').setInputFiles(files)
   await count(page, before + files.length, 20_000)
+  // A single picture opens in the studio straight away.
+  if (files.length === 1) await page.getByRole('button', { name: 'Close without saving' }).click()
 }
-test.beforeEach(async ({ page }) => { await page.goto('/'); await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible() })
+test.beforeEach(({ page }) => open(page))
 
 test('without a camera the reason is clear and importing still works', async ({ page, browserName }) => {
   test.skip(browserName === 'chromium', 'this project always has a camera')
   await expect(page.getByRole('alert')).toContainText(/Grain cannot see|No camera found|no camera access/)
   await expect(page.getByRole('button', { name: 'Take picture' })).toBeDisabled()
   await page.getByRole('button', { name: 'Import a photo' }).click()
-  await expect(page.getByText('The contact sheet is blank')).toBeVisible()
+  await expect(page.getByText('No pictures yet')).toBeVisible()
+})
+
+test('the first run explains the camera before asking, and only once', async ({ browser }) => {
+  const c = await browser.newContext({ viewport: { width: 393, height: 793 } })
+  const page = await c.newPage()
+  await page.addInitScript(() => { navigator.permissions.query = async () => ({ state: 'prompt' }) as PermissionStatus; const md = navigator.mediaDevices; if (md) { const get = md.getUserMedia?.bind(md); md.getUserMedia = async (x) => { (window as any).asked = true; return get(x) } } })
+  await page.goto('http://localhost:4198/')
+  const w = page.getByRole('dialog', { name: 'Welcome' })
+  await expect(w).toBeVisible()
+  expect(await page.evaluate(() => (window as any).asked)).toBeUndefined()
+  await w.getByRole('button', { name: 'Start with a photo I have' }).click()
+  await expect(page.getByText('No pictures yet')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Camera', exact: true })).toBeVisible()
+  await expect(w).toHaveCount(0)
+  await c.close()
+})
+
+test('every camera has a portrait, and a made one is painted in its own colours', async ({ page }) => {
+  await nav(page, 'Collection')
+  await expect(page.locator('.tile')).toHaveCount(72)
+  await page.getByRole('button', { name: 'Make a camera' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Make a camera' })
+  await sheet.getByLabel('Shell colour').fill('#1f7a3a')
+  await expect.poll(() => sheet.locator('img.art').getAttribute('src')).toMatch(/^blob:/)
+  const [r, g, b] = await sheet.locator('img.art').evaluate((i: HTMLImageElement) => { const c = document.createElement('canvas'); c.width = 600; c.height = 480; const x = c.getContext('2d')!; x.drawImage(i, 0, 0, 600, 480); const d = x.getImageData(0, 0, 600, 480).data; const s = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 200) for (let q = 0; q < 3; q++) s[q] += d[k + q]; return s })
+  expect(g).toBeGreaterThan(r * 1.05)
+  expect(g).toBeGreaterThan(b * 1.02)
 })
 
 test('import, edit, undo, save, and find the edit after a reload', async ({ page }) => {
   const errors = watch(page)
-  await bring(page, [sample('coffee')])
+  await bring(page, [sample('diner')])
   await card(page).first().click()
   await page.getByRole('button', { name: 'Edit', exact: true }).click()
   const studio = page.getByRole('region', { name: 'Studio editor' })
@@ -40,7 +70,7 @@ test('import, edit, undo, save, and find the edit after a reload', async ({ page
   // Reloading mid-decode would abort it and log an error, so wait for the full picture rather than its thumbnail.
   await expect.poll(() => page.getByAltText('Developed picture').evaluate((i: HTMLImageElement) => i.naturalWidth).catch(() => 0)).toBeGreaterThan(700)
   await page.reload()
-  await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Camera', exact: true })).toBeVisible()
   const [i] = await rows(page)
   expect(i.recipe.camera).not.toBe('porto400')
   expect(i.recipe.adjust.exposure).toBeCloseTo(0.2, 1)
@@ -51,7 +81,7 @@ test('import, edit, undo, save, and find the edit after a reload', async ({ page
 
 test('export is full size, dated and really developed', async ({ page }) => {
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }) })
-  await bring(page, [sample('pagoda')])
+  await bring(page, [sample('lake')])
   await card(page).first().click()
   const [d] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save', exact: true }).click()])
   expect(d.suggestedFilename()).toMatch(/^grain-\d{8}-\d{6}-porto-400\.jpg$/)
@@ -59,7 +89,7 @@ test('export is full size, dated and really developed', async ({ page }) => {
   expect(f.subarray(0, 4).toString('hex')).toBe('ffd8ffe1')
   expect(f.subarray(0, 400).toString('latin1')).toContain('Porto 400')
   const [o] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Original', exact: true }).last().click()])
-  expect(readFileSync((await o.path())!).equals(readFileSync(sample('pagoda')))).toBe(true)
+  expect(readFileSync((await o.path())!).equals(readFileSync(sample('lake')))).toBe(true)
 })
 
 test('a slow develop asks for one more tap instead of failing to share', async ({ page }) => {
@@ -68,7 +98,7 @@ test('a slow develop asks for one more tap instead of failing to share', async (
     Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true })
     Object.defineProperty(navigator, 'share', { value: async (d: any) => { if (!n++) throw new DOMException('late', 'NotAllowedError'); (window as any).shared = d.files.map((f: File) => [f.name, f.type, f.size]) }, configurable: true })
   })
-  await bring(page, [sample('cat')])
+  await bring(page, [sample('garden')])
   await card(page).first().click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByRole('button', { name: 'Open share sheet' }).click()
@@ -77,10 +107,10 @@ test('a slow develop asks for one more tap instead of failing to share', async (
 })
 
 test('select, favourite, edit together and delete', async ({ page }) => {
-  await bring(page, [sample('cat'), sample('coffee'), sample('dahlia')])
+  await bring(page, [sample('garden'), sample('diner'), sample('street')])
   await page.getByRole('button', { name: 'Select', exact: true }).click()
   await card(page).nth(0).click(); await card(page).nth(1).click()
-  await page.getByRole('toolbar').getByRole('button', { name: 'Circle' }).click()
+  await page.getByRole('toolbar').getByRole('button', { name: 'Favourite' }).click()
   await expect.poll(async () => (await rows(page)).filter((i) => i.favorite).length).toBe(2)
   await page.getByRole('radio', { name: 'Favourites' }).click()
   await expect(card(page)).toHaveCount(2)
@@ -108,7 +138,7 @@ test('select, favourite, edit together and delete', async ({ page }) => {
 test('make a camera with a LUT, use it, share it, and import it back', async ({ page }) => {
   await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }) })
   await nav(page, 'Collection')
-  await page.getByRole('button', { name: 'Make one' }).click()
+  await page.getByRole('button', { name: 'Make a camera' }).click()
   const sheet = page.getByRole('dialog', { name: 'Make a camera' })
   await sheet.getByLabel('Camera name').fill('Evening walk')
   const rowsOf = ['LUT_3D_SIZE 2']; for (const b of [0, 1]) for (const g of [0, 1]) for (const r of [0, 1]) rowsOf.push(`${b} ${g} ${r}`)
@@ -116,14 +146,14 @@ test('make a camera with a LUT, use it, share it, and import it back', async ({ 
   await expect(sheet.getByRole('radio', { name: 'swap' })).toBeChecked()
   await sheet.getByRole('slider', { name: 'Halation' }).fill('0.9')
   await sheet.getByRole('button', { name: 'Save camera' }).click()
-  const detail = page.getByRole('dialog').filter({ hasText: 'Load this camera' })
+  const detail = page.getByRole('dialog').filter({ hasText: 'How it answers light' })
   await expect(detail.getByRole('heading', { name: 'Evening walk' })).toBeVisible()
   const [c] = await rows(page, 'cameras')
   expect(c.fx.halation).toBeCloseTo(0.9, 1)
   expect(c.lutId).toBeTruthy()
   const [d] = await Promise.all([page.waitForEvent('download'), detail.getByRole('button', { name: 'Send file' }).click()])
   const file = await d.path()
-  await detail.getByRole('button', { name: 'Load this camera' }).click()
+  await detail.getByRole('button', { name: 'Shoot with this camera' }).click()
   await nav(page, 'Collection')
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import a camera file' }).click()
@@ -188,7 +218,7 @@ test('sends nothing anywhere: every request stays on this site', async ({ page }
   const out: string[] = []
   page.on('request', (r) => { if (!/^(blob|data):/.test(r.url()) && (new URL(r.url()).host !== 'localhost:4198' || r.method() !== 'GET')) out.push(r.method() + ' ' + r.url()) })
   await page.reload()
-  await bring(page, [sample('cat')])
+  await bring(page, [sample('garden')])
   await nav(page, 'Collection')
   await page.waitForTimeout(800)
   expect(out).toEqual([])
@@ -206,10 +236,11 @@ test('on its side, the studio still shows a usable picture and every tool', asyn
 })
 
 test('controls have names and are large enough to touch', async ({ page }) => {
-  await bring(page, [sample('cat')])
+  await bring(page, [sample('garden')])
   const bad: string[] = []
-  for (const s of ['Camera', 'Collection', 'Gallery', 'Studio']) {
-    await nav(page, s)
+  for (const s of ['Gallery', 'Camera', 'Collection', 'Studio'] as const) {
+    if (s === 'Studio') { await nav(page, 'Gallery'); await card(page).first().click(); await page.getByRole('button', { name: 'Edit', exact: true }).click() }
+    else if (s !== 'Gallery') await nav(page, s)
     await page.waitForTimeout(300)
     bad.push(...await page.evaluate((s) => [...document.querySelectorAll<HTMLElement>('button')].filter((b) => b.offsetParent && !b.closest('[inert]')).flatMap((b) => {
       const r = b.getBoundingClientRect()

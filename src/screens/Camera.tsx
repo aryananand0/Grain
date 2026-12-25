@@ -1,14 +1,12 @@
-import { useLiveQuery } from 'dexie-react-hooks'
-import { Aperture, Images, MoreHorizontal, RefreshCw, SlidersHorizontal, Timer, Zap, ZapOff } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CAMERAS } from '../cameras'
+import { CAMERAS, LIBRARY } from '../cameras'
 import { cameraById, prebake } from '../cameras/registry'
-import { addItem, db } from '../db/db'
+import { addItem } from '../db/db'
 import { frameLayout } from '../engine/frames'
 import { newSeed } from '../engine/rng'
 import { camera, ISSUE_TEXT, type CameraState } from '../media/camera'
 import { canRecord } from '../media/capabilities'
-import { thumbFor } from '../media/darkroom'
 import { decode, toBlob } from '../media/decode'
 import { CanvasRecorder } from '../media/recorder'
 import { saveSheet, saveWiggle, shootBurst, shootDoubleFirst, shootDoubleSecond, shootSingle, shootWiggle, WIGGLE_FRAMES } from '../media/shoot'
@@ -17,7 +15,9 @@ import { fail, say, useApp } from '../state/app'
 import { liveAspect, liveRecipe, PHOTO_ASPECTS, useSettings, type Grid, type ShootMode } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
 import { GearPanel } from '../ui/GearPanel'
-import { Chips, clock, Dial, Setting, Sheet, Switch, useBlobUrl } from '../ui/kit'
+import { LastPicture } from '../ui/Home'
+import { Contact, Filters, FlashOff, FlashOn, Flip, Light, More, Timer, Torch } from '../ui/icons'
+import { Chips, clock, Dial, Setting, Sheet, Switch } from '../ui/kit'
 import { FRAMES } from '../engine/frames'
 
 export let liveStats: LiveStats | null = null
@@ -51,62 +51,44 @@ function Level() {
   }, [])
   if (deg === null) return null
   const ok = Math.abs(deg) < 1
-  return <div aria-hidden style={{ position: 'absolute', left: '32%', right: '32%', top: '50%', height: 1.5, background: ok ? 'var(--wax)' : '#fff', opacity: 0.85, transform: `rotate(${-deg}deg)`, pointerEvents: 'none' }} />
+  return <div aria-hidden style={{ position: 'absolute', left: '32%', right: '32%', top: '50%', height: 1.5, borderRadius: 1, background: ok ? 'var(--base)' : '#fff', opacity: 0.85, transform: `rotate(${-deg}deg)`, pointerEvents: 'none' }} />
 }
 
-function CameraStrip({ disabled }: { disabled: boolean }) {
+/** Cameras within reach: favourites first, then recent ones. The order holds still while you flick through it. */
+function useReach() {
   const cam = useSettings((s) => s.camera)
   const favs = useSettings((s) => s.favorites)
-  const pick = useSettings((s) => s.pickCamera)
+  const recent = useSettings((s) => s.recent)
   const rev = useApp((s) => s.camerasRev)
-  const ref = useRef<HTMLDivElement>(null)
-  const auto = useRef(0)
   const ids = useMemo(() => {
-    const known = favs.filter((id) => cameraById(id).id === id)
-    const base = known.length >= 3 ? known : [...new Set([...known, ...CAMERAS.slice(0, 12).map((c) => c.id)])]
-    return base.includes(cam) ? base : [cam, ...base]
-  }, [favs, cam, rev])
+    const known = (l: string[]) => l.filter((id) => cameraById(id).id === id)
+    const f = known(favs)
+    const at = (id: string) => { const i = LIBRARY.findIndex((c) => c.id === id); return i < 0 ? 999 : i }
+    return [...new Set([...f, ...known([...recent, cam]).sort((a, b) => at(a) - at(b)), ...(f.length < 3 ? CAMERAS.slice(0, 12).map((c) => c.id) : [])])]
+  }, [favs, recent, cam, rev])
   useEffect(() => { prebake([...ids]) }, [ids])
-  useEffect(() => {
-    const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]')
-    if (!el || !ref.current) return
-    auto.current = performance.now()
-    ref.current.scrollTo({ left: el.offsetLeft - ref.current.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' })
-  }, [cam, ids])
-  const settle = useRef(0)
-  return (
-    <div className="strip" ref={ref} aria-label="Cameras" role="group" inert={disabled}
-      onTouchStart={() => { auto.current = 0 }}
-      onScroll={(e) => {
-        // Swiping the strip selects whatever comes to rest in the middle.
-        const box = e.currentTarget
-        clearTimeout(settle.current)
-        settle.current = window.setTimeout(() => {
-          if (performance.now() - auto.current < 700) return
-          const mid = box.scrollLeft + box.clientWidth / 2
-          const best = [...box.children].map((c) => c as HTMLElement).sort((a, b) => Math.abs(a.offsetLeft + a.offsetWidth / 2 - mid) - Math.abs(b.offsetLeft + b.offsetWidth / 2 - mid))[0]
-          if (best?.dataset.id && best.dataset.id !== useSettings.getState().camera) pick(best.dataset.id)
-        }, 90)
-      }}>
-      {ids.map((id) => {
-        const c = cameraById(id)
-        return <button key={id} data-id={id} aria-pressed={id === cam} aria-label={c.name} onClick={() => pick(id)}><CameraArt body={c.body} /><span>{c.name}</span></button>
-      })}
-    </div>
-  )
+  return ids
 }
 
-function LastShot() {
-  const last = useLiveQuery(() => db.items.orderBy('takenAt').last())
-  const [blob, setBlob] = useState<Blob | null>(null)
+function Picker({ ids }: { ids: string[] }) {
+  const cam = useSettings((s) => s.camera)
+  const pick = useSettings((s) => s.pickCamera)
+  const ref = useRef<HTMLDivElement>(null)
+  const first = useRef(true)
   useEffect(() => {
-    let on = true
-    if (last) thumbFor(last).then((b) => on && setBlob(b), () => {})
-    else setBlob(null)
-    return () => { on = false }
-  }, [last?.id, last?.rev]) // eslint-disable-line
-  const url = useBlobUrl(blob)
-  return <button className="last" aria-label="Open gallery" onClick={() => useApp.getState().go('gallery')}>{url ? <img src={url} alt="" /> : <span style={{ display: 'grid', placeItems: 'center', height: '100%', color: 'var(--faint)' }}><Images size={20} /></span>}</button>
+    const box = ref.current, el = box?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!box || !el) return
+    box.scrollTo({ left: el.offsetLeft - box.clientWidth / 2 + el.offsetWidth / 2, behavior: first.current ? 'instant' : 'smooth' })
+    first.current = false
+  }, [cam, ids])
+  return (
+    <div className="picker tray">
+      <div className="shelf" ref={ref} role="group" aria-label="Cameras within reach">
+        {ids.map((id) => { const c = cameraById(id); return <button key={id} aria-pressed={id === cam} aria-label={c.name} onClick={() => pick(id)}><CameraArt camera={c} /><span>{c.name}</span></button> })}
+      </div>
+      <button className="all" aria-label="All cameras" onClick={() => useApp.getState().go('collection')}><Contact />All</button>
+    </div>
+  )
 }
 
 export function CameraScreen({ active }: { active: boolean }) {
@@ -115,7 +97,7 @@ export function CameraScreen({ active }: { active: boolean }) {
   const vf = useRef<Viewfinder | null>(null)
   const [cs, setCs] = useState<CameraState>(camera().state)
   const [gpuError, setGpuError] = useState<string | null>(null)
-  const [tray, setTray] = useState<'light' | 'gear' | null>(null)
+  const [tray, setTray] = useState<'light' | 'gear' | 'cameras' | null>(null)
   const [light, setLight] = useState<'exposure' | 'temperature' | 'tint'>('exposure')
   const [options, setOptions] = useState(false)
   const [exposure, setExposure] = useState(0)
@@ -134,6 +116,7 @@ export function CameraScreen({ active }: { active: boolean }) {
   const recorder = useRef<CanvasRecorder | null>(null)
   const cancelCount = useRef(false)
   const profile = cameraById(s.camera)
+  const ids = useReach()
 
   const recipe = useMemo(() => liveRecipe(s, { seed: seed.current }, exposure),
     // roll: a new seed is drawn after every shot
@@ -166,6 +149,7 @@ export function CameraScreen({ active }: { active: boolean }) {
       return
     }
     vf.current?.stop()
+    setTray(null)
     const t = setTimeout(() => camera().stop(), 20_000)
     return () => clearTimeout(t)
   }, [active]) // eslint-disable-line
@@ -203,7 +187,7 @@ export function CameraScreen({ active }: { active: boolean }) {
     vf.current?.setGhost(null)
     const n = s.mode === 'double' || s.mode === 'half' ? 2 : s.mode === 'booth' ? 4 : s.mode === 'wiggle' ? WIGGLE_FRAMES : 0
     setPips(n ? [0, n] : null)
-    setHint(s.mode === 'double' ? 'Take two pictures on one frame' : s.mode === 'half' ? 'Two pictures, side by side' : s.mode === 'booth' ? 'Four pictures, three seconds apart' : s.mode === 'wiggle' ? 'Press, then slide the phone slowly sideways' : null)
+    setHint(s.mode === 'double' ? 'Two pictures on one frame' : s.mode === 'half' ? 'Two pictures, side by side' : s.mode === 'booth' ? 'Four pictures, three seconds apart' : s.mode === 'wiggle' ? 'Press, then slide the phone slowly sideways' : null)
   }, [s.mode])
   useEffect(() => { if (hint) { const t = setTimeout(() => setHint(null), 3200); return () => clearTimeout(t) } }, [hint])
 
@@ -281,7 +265,7 @@ export function CameraScreen({ active }: { active: boolean }) {
         const frames = await shootWiggle((n) => { shutterFx(); setPips([n, WIGGLE_FRAMES]) })
         setPips([0, WIGGLE_FRAMES])
         if (!canRecord()) throw new Error('This browser cannot save moving pictures, so wiggle is not available.')
-        setHint('Developing the wiggle…')
+        setHint('Developing…')
         await saveWiggle(frames, ctx())
         newFrame()
       }
@@ -374,8 +358,7 @@ export function CameraScreen({ active }: { active: boolean }) {
   const minZoom = hw ? Math.min(hw.min, 1) : 1
   const spread = () => { const [a, b] = [...touches.current.values()]; return Math.hypot(a.x - b.x, a.y - b.y) }
   const step = (dir: number) => {
-    const ids = [...document.querySelectorAll<HTMLElement>('.strip [data-id]')].map((e) => e.dataset.id!)
-    const next = ids[ids.indexOf(s.camera) + dir]
+    const next = ids[(ids.indexOf(s.camera) + dir + ids.length) % ids.length]
     if (next) s.pickCamera(next)
   }
   const finder = {
@@ -398,7 +381,7 @@ export function CameraScreen({ active }: { active: boolean }) {
       const dx = e.clientX - st.x, dy = e.clientY - st.y
       g.current = null
       if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { if (recSecs === null) step(dx < 0 ? 1 : -1) }
-      else if (Math.hypot(dx, dy) < 8) { setLight('exposure'); setTray((t) => (t === 'light' ? null : 'light')) }
+      else if (Math.hypot(dx, dy) < 8) { if (!tray) setLight('exposure'); setTray((t) => (t ? null : 'light')) }
     },
     onPointerCancel: (e: React.PointerEvent) => { touches.current.delete(e.pointerId); g.current = null },
   }
@@ -431,17 +414,21 @@ export function CameraScreen({ active }: { active: boolean }) {
     setHint(s.facing === 'user' ? (next === 'on' ? 'Screen lights up for the shot' : 'Flash off') : next === 'on' ? 'Torch fires with the shot' : next === 'torch' ? 'Torch stays on' : 'Flash off')
   }
 
+  const tall = !sideways && lay.aspect < 0.65
+  const close = <button className="icon" aria-label="Close controls" onClick={() => setTray(null)}><X size={21} /></button>
+  const quiet = rolling ? { visibility: 'hidden' as const } : undefined
+  const digital = (z: number) => z > (hw?.max ?? 1)
+  const near = [1, 2, 3].reduce((p, q) => (Math.abs(q - zoom) < Math.abs(p - zoom) ? q : p))
+
   return (
-    <section className="screen cam" hidden={!active} aria-label="Camera">
-      <div className="cam-top row">
-        {rolling ? <div className="grow" style={{ textAlign: 'center' }}><span className="rec-pill" role="timer">{clock(recSecs)}</span></div> : (<>
-          <button className="icon" aria-label={flashLabel} aria-pressed={s.flash !== 'off'} onClick={cycleFlash}>{s.flash === 'off' ? <ZapOff size={21} /> : <Zap size={21} fill={s.flash === 'torch' ? 'currentColor' : 'none'} />}</button>
-          <button className="icon" aria-label={s.timer ? `Timer ${s.timer} seconds` : 'Timer off'} aria-pressed={!!s.timer} onClick={() => s.set({ timer: s.timer === 0 ? 3 : s.timer === 3 ? 10 : 0 })}>{s.timer ? <span className="name num">{s.timer} s</span> : <Timer size={21} />}</button>
-          <button className="icon" aria-label="Light and colour" aria-pressed={tray === 'light' || !!(exposure || s.temperature || s.tint)} onClick={() => setTray(tray === 'light' ? null : 'light')}><SlidersHorizontal size={21} /></button>
-          <button className="icon" aria-label="Accessories" aria-pressed={tray === 'gear' || gearOn} onClick={() => setTray(tray === 'gear' ? null : 'gear')}><Aperture size={21} /></button>
-          <button className="icon" aria-label="Switch between front and back camera" onClick={() => s.set({ facing: s.facing === 'user' ? 'environment' : 'user' })} disabled={working}><RefreshCw size={21} /></button>
-          <button className="icon" aria-label="Camera options" onClick={() => setOptions(true)}><MoreHorizontal size={22} /></button>
-        </>)}
+    <section className={`screen cam ${tall ? 'tall' : ''}`} hidden={!active} aria-label="Camera">
+      <div className="cam-top">
+        <span className="row" style={quiet}>
+          <button className={`icon ${s.flash !== 'off' ? 'on' : ''}`} aria-label={flashLabel} aria-pressed={s.flash !== 'off'} onClick={cycleFlash}>{s.flash === 'off' ? <FlashOff /> : s.flash === 'torch' ? <Torch /> : <FlashOn />}</button>
+        </span>
+        {rolling ? <span className="rec-time" role="timer">{clock(recSecs)}</span>
+          : <button className="plate" aria-label={`About ${profile.name}`} onClick={() => useApp.getState().open({ kind: 'camera', id: profile.id })}><span key={profile.id}>{profile.name}</span></button>}
+        <button className="icon" style={quiet} aria-label="Camera options" onClick={() => setOptions(true)}><More /></button>
       </div>
 
       <div className="stage" ref={stage}>
@@ -451,17 +438,8 @@ export function CameraScreen({ active }: { active: boolean }) {
           {s.level && cs.status === 'live' && <Level />}
           <div key={blink} className={`blink ${blink ? 'go' : ''}`} />
           {count !== null && <div className="count" role="timer" aria-live="assertive">{count}</div>}
-          {hint && <div className="hint glass" role="status">{hint}</div>}
-          {!issue && cs.status === 'live' && count === null && (
-            <div className={`lenses glass ${recipe.stamp === 'none' || recipe.stamp === 'camcorder' ? '' : 'aside'}`}>
-              {cs.lenses.map((l) => <button key={l.id} aria-pressed={cs.lens === l.id} disabled={rolling} onClick={() => void camera().start({ facing: s.facing, lens: l.id })}>{l.label}</button>)}
-              {[1, 2, 3].map((z) => {
-                const near = [1, 2, 3].reduce((p, q) => (Math.abs(q - zoom) < Math.abs(p - zoom) ? q : p))
-                const digital = zoom > (hw?.max ?? 1)
-                return <button key={z} aria-pressed={near === z} aria-label={`${z} times zoom${z > (hw?.max ?? 1) ? ', digital' : ''}`} onClick={() => setZoom(z)}>{near === z ? `${Number(zoom.toFixed(1))}×${digital ? ' digital' : ''}` : `${z}×`}</button>
-              })}
-            </div>
-          )}
+          {hint && <div className="hint" role="status">{hint}</div>}
+          {pips && <div className="pips" aria-label={`${pips[0]} of ${pips[1]} taken`}>{Array.from({ length: pips[1] }, (_, i) => <i key={i} className={i < pips[0] ? 'done' : ''} />)}</div>}
           {cs.status === 'interrupted' && <div className="notice"><h2>The camera paused</h2><p>Another app or a call took over.</p><button className="btn main" onClick={() => void camera().restart()}>Resume</button></div>}
         </div>
         {issue && (
@@ -473,28 +451,45 @@ export function CameraScreen({ active }: { active: boolean }) {
         )}
       </div>
 
-      <div className="tray">
-        {tray === 'light' && (<>
-          <Chips label="Light" value={light} onChange={setLight} options={[{ id: 'exposure', name: 'Exposure' }, { id: 'temperature', name: 'Warmth' }, { id: 'tint', name: 'Tint' }]} />
-          {light === 'exposure'
-            ? <Dial label="Exposure, applied in processing" value={exposure} onChange={setExposure} step={0.04 / 3} format={(v) => `${v > 0 ? '+' : ''}${(v * 2.5).toFixed(1)} EV in processing`} />
-            : <Dial label={light} value={s[light]} onChange={(v) => s.set({ [light]: v })} />}
+      <div className="deck">
+        {tray === 'light' && (
+          <div className="tray">
+            <div className="tray-top"><Chips label="Light" value={light} onChange={setLight} options={[{ id: 'exposure', name: 'Exposure' }, { id: 'temperature', name: 'Warmth' }, { id: 'tint', name: 'Tint' }]} />{close}</div>
+            {light === 'exposure'
+              ? <Dial label="Exposure, applied in processing" value={exposure} onChange={setExposure} step={0.04 / 3} format={(v) => `${v > 0 ? '+' : ''}${(v * 2.5).toFixed(1)} EV in processing`} />
+              : <Dial label={light === 'temperature' ? 'Warmth' : 'Tint'} value={s[light]} onChange={(v) => s.set({ [light]: v })} />}
+          </div>)}
+        {tray === 'gear' && <div className="tray"><GearPanel gear={s.gear} gel={s.gel} onGear={(gear) => s.set({ gear })} onGel={(gel) => s.set({ gel })} end={close} /></div>}
+        {tray === 'cameras' && <Picker ids={ids} />}
+        {!tray && (<>
+          <div className="tools-row">
+            <span className="row" style={quiet}>
+              <button className={`icon ${exposure || s.temperature || s.tint ? 'on' : ''}`} aria-label="Light and colour" onClick={() => setTray('light')}><Light /></button>
+              <button className={`icon ${gearOn ? 'on' : ''}`} aria-label="Accessories" onClick={() => setTray('gear')}><Filters /></button>
+            </span>
+            {!issue && cs.status === 'live' && (
+              <div className="zooms" role="group" aria-label="Zoom">
+                {cs.lenses.map((l) => <button key={l.id} aria-pressed={cs.lens === l.id} disabled={rolling} onClick={() => void camera().start({ facing: s.facing, lens: l.id })}>{l.label}</button>)}
+                {[1, 2, 3].map((z) => <button key={z} aria-pressed={near === z} aria-label={`${z} times zoom${digital(z) ? ', digital' : ''}`} onClick={() => setZoom(z)}>{near === z ? `${Number(zoom.toFixed(1))}×${digital(zoom) ? ' digital' : ''}` : z}</button>)}
+              </div>)}
+            <span className="row" style={quiet}>
+              <button className={`icon ${s.timer ? 'on' : ''}`} aria-label={s.timer ? `Timer ${s.timer} seconds` : 'Timer off'} onClick={() => s.set({ timer: s.timer === 0 ? 3 : s.timer === 3 ? 10 : 0 })}>{s.timer ? <span className="name num">{s.timer} s</span> : <Timer />}</button>
+              <button className="icon" aria-label="Switch between front and back camera" onClick={() => s.set({ facing: s.facing === 'user' ? 'environment' : 'user' })} disabled={working}><Flip /></button>
+            </span>
+          </div>
+          <div className="modes" role="group" aria-label="Shooting mode" style={quiet}>
+            {MODES.map((m) => <button key={m.id} aria-pressed={s.mode === m.id} disabled={working} onClick={() => s.set({ mode: m.id })}>{m.name}</button>)}
+          </div>
         </>)}
-        {tray === 'gear' && <GearPanel gear={s.gear} gel={s.gel} onGear={(gear) => s.set({ gear })} onGel={(gel) => s.set({ gel })} />}
-        {pips && !tray && <div className="pips" aria-label={`${pips[0]} of ${pips[1]} taken`}>{Array.from({ length: pips[1] }, (_, i) => <i key={i} className={i < pips[0] ? 'done' : ''} />)}</div>}
-      </div>
-      {!tray && <CameraStrip disabled={rolling || working} />}
-      <div className="modes" role="group" aria-label="Shooting mode" style={rolling ? { visibility: 'hidden' } : undefined}>
-        {MODES.map((m) => <button key={m.id} aria-pressed={s.mode === m.id} disabled={working} onClick={() => s.set({ mode: m.id })}>{m.name}</button>)}
       </div>
       <div className="shoot">
-        {rolling ? <span /> : <LastShot />}
+        <button style={quiet} aria-label="Open gallery" onClick={() => useApp.getState().go('gallery')}><LastPicture /></button>
         <button className={`shutter ${s.mode === 'video' ? 'video' : ''} ${rolling ? 'rolling' : ''} ${held ? 'held' : ''}`} aria-label={s.mode === 'video' ? (rolling ? 'Stop recording' : 'Record') : 'Take picture'} disabled={cs.status !== 'live'}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); down() }}
           onPointerUp={(e) => { const r = e.currentTarget.getBoundingClientRect(); up(e.clientX > r.left - 20 && e.clientX < r.right + 20 && e.clientY > r.top - 20 && e.clientY < r.bottom + 20) }}
           onPointerCancel={() => up(false)}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) void (s.mode === 'video' ? toggleRecord() : fire()) } }}><i /></button>
-        {rolling ? <span /> : <button className="pick" aria-label={`${profile.name}. Browse cameras`} onClick={() => useApp.getState().go('collection')}><CameraArt body={profile.body} /></button>}
+        <button className="pick" style={quiet} aria-label={`${profile.name}. Change camera`} aria-expanded={tray === 'cameras'} onClick={() => setTray(tray === 'cameras' ? null : 'cameras')}><CameraArt camera={profile} /></button>
       </div>
 
       {screenFlash && <div className="screenflash" />}
@@ -522,7 +517,7 @@ function CameraOptions({ open, onClose }: { open: boolean; onClose: () => void }
           <Setting title="Landscape frame" note="Crops a wide picture while you hold the phone upright."><Switch label="Landscape frame" on={s.landscape} onChange={(landscape) => s.set({ landscape })} /></Setting>
           <Setting title="Level"><Switch label="Level" on={s.level} onChange={level} /></Setting>
           <Setting title="Mirror selfies" note="Saves front pictures the way you saw them."><Switch label="Mirror selfies" on={s.mirror} onChange={(mirror) => s.set({ mirror })} /></Setting>
-          <button className="btn" style={{ width: '100%', marginTop: 10 }} onClick={() => useApp.getState().open({ kind: 'settings' })}>All settings</button>
+          <button className="btn" style={{ width: '100%', marginTop: 12 }} onClick={() => useApp.getState().open({ kind: 'settings' })}>All settings</button>
         </div>
       </div>
     </Sheet>

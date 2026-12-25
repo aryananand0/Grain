@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ArrowLeftRight, Copy, Heart, Pencil, Plus, Search, Share, Trash2 } from 'lucide-react'
+import { ArrowLeftRight, ChevronDown, Copy, Heart, Pencil, Plus, Search, Share, Trash2, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { FAMILIES, LIBRARY } from '../cameras'
 import { cameraById, forgetCamera, PLAIN } from '../cameras/registry'
@@ -11,108 +11,135 @@ import { shareFiles } from '../media/share'
 import { fail, say, useApp } from '../state/app'
 import { useSettings } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
-import { Sheet, useSeen } from '../ui/kit'
+import { Home } from '../ui/Home'
+import { Chips, Sheet, useSeen } from '../ui/kit'
 import { renderSample, SCENES, sceneFor, setOwnSample, useSample } from '../ui/samples'
 
-export const Unit = memo(function Unit({ c, fav, current }: { c: CameraProfile; fav: boolean; current: boolean }) {
-  const [ref, seen] = useSeen<HTMLButtonElement>('250px')
-  const url = useSample(c, sceneFor(c), 320, '4:3', seen)
+const show = (id: string) => useApp.getState().open({ kind: 'camera', id })
+
+/** A camera standing in front of a picture it took. */
+export const Tile = memo(function Tile({ c, fav, current, scene }: { c: CameraProfile; fav: boolean; current: boolean; scene: string | null }) {
+  const [ref, seen] = useSeen<HTMLButtonElement>('500px')
+  const url = useSample(c, scene ?? sceneFor(c), 560, '4:5', seen)
   return (
-    <button ref={ref} className="unit" onClick={() => useApp.getState().open({ kind: 'camera', id: c.id })} aria-label={`${c.name}${fav ? ', favourite' : ''}${current ? ', loaded' : ''}`}>
-      <div className="stand">{seen && <CameraArt body={c.body} />}</div>
-      <div className="ledge" />
-      <div className="under">
-        {url ? <img className="print" src={url} alt="" loading="lazy" /> : <div className="print" />}
-        <span className="name">{current && <i className="wax-dot" />}<span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.name}</span>{fav && <Heart size={12} fill="var(--wax)" color="var(--wax)" />}</span>
-      </div>
+    <button ref={ref} className="tile" onClick={() => show(c.id)} aria-label={`${c.name}${fav ? ', favourite' : ''}${current ? ', loaded' : ''}`}>
+      {url ? <img className="photo" src={url} alt="" decoding="async" /> : <div className="photo" />}
+      {seen ? <CameraArt camera={c} /> : <span className="art" style={{ display: 'block' }} />}
+      <div className="name"><span>{c.name}</span>{fav && <Heart size={13} fill="currentColor" />}{current && <span className="in">Loaded</span>}</div>
+      <p>{c.note}</p>
     </button>
   )
 })
 
-const Shelf = ({ title, blurb, cams, favs, current }: { title: string; blurb: string; cams: CameraProfile[]; favs: string[]; current: string }) => (
-  <section className="fam">
-    <header><h2>{title}</h2><p className="small dim">{blurb}</p></header>
-    <div className="shelf">{cams.map((c) => <Unit key={c.id} c={c} fav={favs.includes(c.id)} current={c.id === current} />)}</div>
-  </section>
-)
+function Tiles({ cams, scene }: { cams: CameraProfile[]; scene: string | null }) {
+  const favs = useSettings((s) => s.favorites)
+  const current = useSettings((s) => s.camera)
+  return <div className="tiles">{cams.map((c) => <Tile key={c.id} c={c} fav={favs.includes(c.id)} current={c.id === current} scene={scene} />)}</div>
+}
 
 export function CollectionScreen({ active }: { active: boolean }) {
-  const { favorites, camera } = useSettings()
+  const favorites = useSettings((s) => s.favorites)
+  const recent = useSettings((s) => s.recent)
   const [q, setQ] = useState('')
-  const own = useLiveQuery(() => db.cameras.orderBy('createdAt').reverse().toArray(), []) ?? []
+  const [searching, setSearching] = useState(false)
+  const [fam, setFam] = useState('all')
+  const [scene, setScene] = useState<string | null>(null)
+  const [own, setOwn] = useState<string | null>(null)
+  const made = useLiveQuery(() => db.cameras.orderBy('createdAt').reverse().toArray(), []) ?? []
   const file = useRef<HTMLInputElement>(null)
+  const photo = useRef<HTMLInputElement>(null)
+  const top = useRef<HTMLDivElement>(null)
   const [mounted, setMounted] = useState(active)
   useEffect(() => { if (active) setMounted(true) }, [active])
-  const fam = useMemo(() => FAMILIES.map((f) => ({ ...f, cams: LIBRARY.filter((c) => c.family === f.id) })), [])
+  useEffect(() => { top.current?.scrollTo({ top: 0 }) }, [fam])
   const hits = useMemo(() => {
     const w = q.trim().toLowerCase()
     if (!w) return null
-    return [...own, ...LIBRARY].filter((c) => `${c.name} ${c.inspired} ${c.note} ${FAMILIES.find((f) => f.id === c.family)?.name ?? 'yours'}`.toLowerCase().includes(w))
-  }, [q, own])
+    return [...made, ...LIBRARY].filter((c) => `${c.name} ${c.inspired} ${c.note} ${FAMILIES.find((f) => f.id === c.family)?.name ?? 'yours'}`.toLowerCase().includes(w))
+  }, [q, made])
   if (!mounted) return null
-  const favCams = favorites.map(cameraById).filter((c, i) => c.id === favorites[i])
+  const known = (l: string[]) => l.map(cameraById).filter((c, i) => c.id === l[i])
+  const favs = known(favorites), late = known(recent).slice(0, 8)
+  const section = (id: string, title: string, blurb: string, cams: CameraProfile[]) => (
+    <section key={id} className="fam"><header><h2>{title}</h2><p className="small dim">{blurb}</p></header><Tiles cams={cams} scene={scene} /></section>
+  )
   return (
     <section className="screen" hidden={!active} aria-label="Camera collection">
-      <div className="head"><h1>Collection</h1>
-        <button className="btn slim" onClick={() => useApp.getState().open({ kind: 'creator' })}><Plus size={17} />Make one</button>
+      <div className="head"><h1>Cameras</h1>
+        <button className="icon" aria-label={searching ? 'Close search' : 'Search'} onClick={() => { setSearching(!searching); setQ('') }}>{searching ? <X size={22} /> : <Search size={21} />}</button>
+        <button className="icon" aria-label="Make a camera" onClick={() => useApp.getState().open({ kind: 'creator' })}><Plus size={23} /></button>
       </div>
-      <label className="search"><Search size={18} color="var(--faint)" /><input type="search" placeholder="Portra, VHS, night…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cameras" enterKeyHint="search" /></label>
-      <div className="scroll">
+      {searching
+        ? <label className="search"><Search size={18} /><input type="search" autoFocus placeholder="Portra, VHS, night…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cameras" enterKeyHint="search" /></label>
+        : <Chips label="Kind of camera" value={fam} onChange={setFam} options={[{ id: 'all', name: 'All' }, { id: 'favs', name: 'Favourites' }, ...(made.length ? [{ id: 'made', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />}
+      <div className="scroll" ref={top}>
         {hits ? (hits.length
-          ? <div className="shelf" style={{ flexWrap: 'wrap', rowGap: 18, paddingTop: 8 }}>{hits.map((c) => <Unit key={c.id} c={c} fav={favorites.includes(c.id)} current={c.id === camera} />)}</div>
+          ? <div className="fam"><Tiles cams={hits} scene={scene} /></div>
           : <div className="empty"><h2>No camera matches “{q}”</h2><p>Try a film name, a decade or a kind of light.</p></div>)
           : (<>
-            {favCams.length > 0 && <Shelf title="Favourites" blurb="These fill the strip under the viewfinder" cams={favCams} favs={favorites} current={camera} />}
-            {own.length > 0 && <Shelf title="Yours" blurb="Cameras you made or imported" cams={own} favs={favorites} current={camera} />}
-            {fam.map((f) => <Shelf key={f.id} title={f.name} blurb={f.blurb} cams={f.cams} favs={favorites} current={camera} />)}
-            <div className="pad" style={{ padding: '22px 20px 30px' }}>
-              <button className="btn" style={{ width: '100%' }} onClick={() => file.current?.click()}>Import a camera file</button>
+            {fam === 'all' && late.length > 1 && (
+              <section className="recent" aria-label="Recently used"><div className="shelf plain">{late.map((c) => <button key={c.id} aria-label={`${c.name}, recently used`} onClick={() => show(c.id)}><CameraArt camera={c} /><span>{c.name}</span></button>)}</div></section>)}
+            <div className="scenes" role="group" aria-label="Picture shown on every camera">
+              <button className="word" aria-pressed={!scene} onClick={() => setScene(null)}>Mixed</button>
+              {SCENES.map((x) => <button key={x.id} aria-label={x.name} aria-pressed={scene === x.id} onClick={() => setScene(x.id)}><img src={`/samples/${x.id}.jpg`} alt="" loading="lazy" decoding="async" /></button>)}
+              <button className="word" aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : photo.current?.click())}>Your photo</button>
             </div>
+            {fam === 'favs' && (favs.length ? <div className="fam"><Tiles cams={favs} scene={scene} /></div> : <div className="empty" style={{ height: 'auto', paddingTop: 60 }}><h2>No favourites yet</h2><p>Tap the heart on a camera and it will wait here, and beside the shutter.</p></div>)}
+            {(fam === 'made' || (fam === 'all' && made.length > 0)) && section('made', 'Yours', 'Cameras you made or imported', made)}
+            {FAMILIES.filter((f) => fam === 'all' || fam === f.id).map((f) => section(f.id, f.name, f.blurb, LIBRARY.filter((c) => c.family === f.id)))}
+            <div className="pad" style={{ padding: '18px 16px 30px' }}><button className="btn" style={{ width: '100%' }} onClick={() => file.current?.click()}>Import a camera file</button></div>
           </>)}
       </div>
+      <Home at="collection" />
+      <input ref={photo} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { const k = await setOwnSample(f); setOwn(k); setScene(k) } catch (x) { fail(x) } }} />
       <input ref={file} type="file" accept=".json,application/json" hidden onChange={async (e) => {
         const f = e.target.files?.[0]
         e.target.value = ''
         if (!f) return
-        try { const c = await importCameraFile(await f.text()); say(`Added ${c.name}.`); useApp.getState().open({ kind: 'camera', id: c.id }) } catch (x) { fail(x) }
+        try { const c = await importCameraFile(await f.text()); say(`Added ${c.name}.`); show(c.id) } catch (x) { fail(x) }
       }} />
     </section>
   )
 }
 
 /** The film's real response curves, drawn from the same numbers the renderer uses. */
-function Datasheet({ c }: { c: CameraProfile }) {
+function Curve({ c }: { c: CameraProfile }) {
   const lines = useMemo(() => {
     const con = [c.color.contrast ?? 1].flat()
     const sh = c.color.shift ?? [0, 0, 0]
     return [0, 1, 2].map((k) => {
       const f = filmCurve(con[k] ?? con[0], c.color.toe ?? 1.8, c.color.shoulder ?? 2)
       const lo = c.color.black?.[k] ?? 0, hi = c.color.white?.[k] ?? 1
-      return Array.from({ length: 41 }, (_, i) => { const s = -6 + i * 0.25; return `${(i / 40) * 100},${100 - (lo + (hi - lo) * f(s + sh[k])) * 100}` }).join(' ')
+      return Array.from({ length: 41 }, (_, i) => { const s = -6 + i * 0.25; return `${i * 4},${100 - (lo + (hi - lo) * f(s + sh[k])) * 100}` }).join(' ')
     })
   }, [c])
-  const word = (v: number, t: [number, string][]) => t.find(([m]) => v <= m)?.[1] ?? t[t.length - 1][1]
-  const g = c.grain
   return (
-    <div className="datasheet">
-      <svg viewBox="-2 -2 104 104" role="img" aria-label={`Response curves for ${c.name}`}>
-        <path d="M0 0V100H100" fill="none" stroke="var(--faint)" strokeWidth=".8" />
-        {[25, 50, 75].map((v) => <path key={v} d={`M0 ${v}H100M${v} 0V100`} stroke="var(--line)" strokeWidth=".5" />)}
-        {(c.color.mono ? [lines[0]] : lines).map((p, i) => <polyline key={i} points={p} fill="none" stroke={c.color.mono ? 'var(--bone)' : ['#ef6a55', '#7cc07a', '#6f9fe8'][i]} strokeWidth="1.9" strokeLinejoin="round" style={{ mixBlendMode: 'screen' }} />)}
-      </svg>
-      <dl className="facts">
-        <div><dt>Grain</dt><dd>{g.amount < 0.02 ? 'None' : `${word(g.amount, [[0.15, 'Very fine'], [0.3, 'Fine'], [0.48, 'Visible'], [9, 'Heavy']])}${g.size > 1.45 ? ', coarse' : ''}`}</dd></div>
-        <div><dt>Contrast</dt><dd>{word([c.color.contrast ?? 1].flat().reduce((a, b) => a + b, 0) / [c.color.contrast ?? 1].flat().length, [[0.88, 'Low'], [1.08, 'Medium'], [1.26, 'High'], [9, 'Very high']])}</dd></div>
-        <div><dt>Halation</dt><dd>{word(c.fx?.halation ?? 0, [[0.05, 'None'], [0.2, 'Slight'], [0.5, 'Glowing'], [9, 'Strong']])}</dd></div>
-        <div><dt>Corners</dt><dd>{word(c.optics?.vignette ?? 0, [[0.09, 'Even'], [0.25, 'Slight shade'], [0.5, 'Dark'], [9, 'Very dark']])}</dd></div>
-        {c.fps && <div><dt>Video</dt><dd>{c.fps} frames a second</dd></div>}
-      </dl>
-    </div>
+    <svg className="curve" viewBox="0 -2 162 104" role="img" aria-label={`Response curves for ${c.name}`}>
+      <path d="M.4 0V99.6H160" fill="none" stroke="var(--faint)" strokeWidth=".7" />
+      <path d="M40 0V100M80 0V100M120 0V100M0 50H160" stroke="var(--line)" strokeWidth=".5" />
+      {(c.color.mono ? [lines[0]] : lines).map((p, i) => <polyline key={i} points={p} fill="none" stroke={c.color.mono ? 'var(--white)' : ['#ef5f50', '#6fc070', '#5f93ea'][i]} strokeWidth="1.5" strokeLinejoin="round" style={{ mixBlendMode: 'screen' }} />)}
+    </svg>
   )
 }
 
+const Scale = ({ name, v, word }: { name: string; v: number; word: string }) => <div className="scale"><span className="dim">{name}</span><div className="track" role="img" aria-label={`${name}: ${word}`}><i style={{ left: `${Math.min(Math.max(v, 0), 1) * 100}%` }} /></div></div>
+
+/** Five plain readings, taken from the numbers the renderer uses. */
+function Character({ c }: { c: CameraProfile }) {
+  const con = [c.color.contrast ?? 1].flat().reduce((a, b, _, l) => a + b / l.length, 0)
+  const say5 = (v: number) => ['very low', 'low', 'medium', 'high', 'very high'][Math.min(Math.floor(Math.min(Math.max(v, 0), 0.999) * 5), 4)]
+  const rows: [string, number][] = [
+    ['Contrast', (con - 0.6) / 1.2],
+    ...(c.color.mono ? [] : [['Colour', (c.color.sat ?? 1) / 1.7] as [string, number]]),
+    ['Grain', c.grain.amount * Math.sqrt(c.grain.size) * 1.25],
+    ['Glow', (c.fx?.halation ?? 0) * 0.6 + (c.fx?.bloom ?? 0) * 0.6 + (c.fx?.diffuse ?? 0) * 0.5],
+    ['Softness', (c.optics?.soft ?? 0) * 0.8 + (c.optics?.softEdge ?? 0) * 0.4],
+  ]
+  return <div>{rows.map(([n, v]) => <Scale key={n} name={n} v={v} word={say5(v)} />)}</div>
+}
+
 /** Drag to wipe between the source and the developed picture. */
-export function Wipe({ before, after, aspect = '4/3' }: { before?: string; after?: string; aspect?: string }) {
+export function Wipe({ before, after, aspect = '4/5' }: { before?: string; after?: string; aspect?: string }) {
   const [x, setX] = useState(0.5)
   const move = (e: React.PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); setX(Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1)) }
   return (
@@ -126,70 +153,81 @@ export function Wipe({ before, after, aspect = '4/3' }: { before?: string; after
   )
 }
 
+function Print({ c, scene }: { c: CameraProfile; scene: string }) {
+  const url = useSample(c, scene, 480)
+  return url ? <img src={url} alt="" decoding="async" /> : <span />
+}
+
 export function CameraSheet({ id, open }: { id: string; open: boolean }) {
+  return <Sheet open={open} onClose={() => useApp.getState().open(null)} full label={cameraById(id).name}>{open && <CameraPage key={id} id={id} />}</Sheet>
+}
+
+function CameraPage({ id }: { id: string }) {
   const close = () => useApp.getState().open(null)
-  const { favorites, toggleFavorite, pickCamera } = useSettings()
+  const { favorites, toggleFavorite, pickCamera, camera } = useSettings()
   useApp((s) => s.camerasRev)
   const c = cameraById(id)
   const [scene, setScene] = useState(sceneFor(c))
   const [own, setOwn] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
-  useEffect(() => { setScene(own ?? sceneFor(cameraById(id))); setSure(false) }, [id]) // eslint-disable-line
-  const after = useSample(c, scene, 1000, '4:3', open)
-  const plain = usePlain(scene, open)
+  const after = useSample(c, scene, 1200)
+  const plain = usePlain(scene)
   const pick = useRef<HTMLInputElement>(null)
   const fav = favorites.includes(c.id)
   const editing = useApp((s) => s.editing)
-  return (
-    <Sheet open={open} onClose={close} tall title="">
-      <div className="hero"><CameraArt body={c.body} title={`${c.name} camera`} /></div>
-      <div className="scroll">
-        <div className="pad" style={{ display: 'grid', gap: 18, paddingTop: 16, paddingBottom: 24 }}>
-          <div>
-            <div className="row"><h2 className="name grow" style={{ fontSize: 30, lineHeight: 1.15 }}>{c.name}</h2>
-              <button className="icon" aria-label={fav ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={fav} onClick={() => toggleFavorite(c.id)}><Heart size={24} fill={fav ? 'currentColor' : 'none'} /></button></div>
-            <p className="dim" style={{ marginTop: 2 }}>{c.custom ? c.inspired : `Inspired by ${c.inspired}`}</p>
-            <p style={{ marginTop: 10, maxWidth: '46ch' }}>{c.note}</p>
-          </div>
-          <button className="btn main" onClick={() => { pickCamera(c.id); useApp.getState().go('camera') }}>Load this camera</button>
-          <div>
-            <Wipe before={plain} after={after} />
-            <div className="scenes" role="group" aria-label="Sample pictures">
-              {SCENES.slice(0, 5).map((s) => <button key={s.id} aria-label={s.name} aria-pressed={scene === s.id} onClick={() => setScene(s.id)}><img src={`/samples/${s.id}.jpg`} alt="" /></button>)}
-              <button aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : pick.current?.click())}>Your photo</button>
-            </div>
-          </div>
-          <Datasheet c={c} />
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-            {c.custom && <button className="btn" onClick={() => useApp.getState().open({ kind: 'creator', id: c.id })}><Pencil size={17} />Edit</button>}
-            <button className="btn" onClick={() => useApp.getState().open({ kind: 'creator', from: c.id })}><Copy size={17} />{c.custom ? 'Duplicate' : 'Modify a copy'}</button>
-            {editing && <button className="btn" onClick={() => useApp.getState().edit(editing)}><ArrowLeftRight size={17} />Back to edit</button>}
-            <button className="btn" onClick={async () => { try { if ((await shareFiles([exportCamera(c)])) === 'downloaded') say('Camera file downloaded.') } catch (e) { fail(e) } }}><Share size={17} />Send file</button>
-            {c.custom && <button className="btn danger" onClick={async () => {
-              if (!sure) return setSure(true)
-              await db.cameras.delete(c.id)
-              forgetCamera(c.id)
-              if (fav) toggleFavorite(c.id)
-              if (useSettings.getState().camera === c.id) pickCamera('porto400')
-              useApp.setState((s) => ({ camerasRev: s.camerasRev + 1, sheet: null }))
-              say(`Deleted ${c.name}. Pictures made with it keep their look.`)
-            }}><Trash2 size={17} />{sure ? 'Tap to confirm' : 'Delete'}</button>}
-          </div>
+  const rest = useMemo(() => SCENES.filter((s) => s.id !== sceneFor(c)).slice(0, 6), [c])
+  return (<>
+    <div className="scroll">
+      <div className="hero">
+        <div className="page-bar">
+          <button className="icon" aria-label="Close" onClick={close}><ChevronDown size={26} /></button>
+          <button className="icon" aria-label={fav ? 'Remove from favourites' : 'Add to favourites'} aria-pressed={fav} onClick={() => toggleFavorite(c.id)}><Heart size={23} fill={fav ? 'currentColor' : 'none'} /></button>
+        </div>
+        <CameraArt camera={c} alt={`${c.name} camera`} />
+      </div>
+      <div className="title">
+        <h2>{c.name}</h2>
+        <p className="dim" style={{ marginTop: 5 }}>{c.custom ? c.inspired : `Inspired by ${c.inspired}`}</p>
+        <p style={{ marginTop: 12, maxWidth: '44ch', fontSize: 17, lineHeight: 1.45, textWrap: 'pretty' }}>{c.note}</p>
+      </div>
+      <div style={{ paddingTop: 22 }}>
+        <Wipe before={plain} after={after} />
+        <div className="scenes" style={{ paddingTop: 8 }} role="group" aria-label="Sample pictures">
+          {SCENES.map((s) => <button key={s.id} aria-label={s.name} aria-pressed={scene === s.id} onClick={() => setScene(s.id)}><img src={`/samples/${s.id}.jpg`} alt="" decoding="async" /></button>)}
+          <button className="word" aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : pick.current?.click())}>Your photo</button>
         </div>
       </div>
-      <input ref={pick} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { const k = await setOwnSample(f); setOwn(k); setScene(k) } catch (x) { fail(x) } }} />
-    </Sheet>
-  )
+      <div className="block" style={{ paddingTop: 14 }}><h3>Character</h3><Character c={c} /></div>
+      <div className="block" style={{ paddingLeft: 0, paddingRight: 0 }}><h3 style={{ paddingLeft: 20 }}>In other light</h3><div className="contact">{rest.map((s) => <Print key={s.id} c={c} scene={s.id} />)}</div></div>
+      <div className="block"><h3>How it answers light</h3><Curve c={c} /><p className="small dim" style={{ paddingTop: 8 }}>Shadows on the left, highlights on the right. {c.fps ? `Video runs at ${c.fps} frames a second.` : ''}</p></div>
+      <div className="block list" style={{ paddingBottom: 26 }}>
+        {editing && <button onClick={() => useApp.getState().edit(editing)}><ArrowLeftRight size={20} />Back to the picture you were editing</button>}
+        {c.custom && <button onClick={() => useApp.getState().open({ kind: 'creator', id: c.id })}><Pencil size={20} />Edit</button>}
+        <button onClick={() => useApp.getState().open({ kind: 'creator', from: c.id })}><Copy size={20} />{c.custom ? 'Duplicate' : 'Make your own version'}</button>
+        <button onClick={async () => { try { if ((await shareFiles([exportCamera(c)])) === 'downloaded') say('Camera file downloaded.') } catch (e) { fail(e) } }}><Share size={20} />Send file</button>
+        {c.custom && <button className="danger" onClick={async () => {
+          if (!sure) return setSure(true)
+          await db.cameras.delete(c.id)
+          forgetCamera(c.id)
+          if (fav) toggleFavorite(c.id)
+          if (useSettings.getState().camera === c.id) pickCamera('porto400')
+          useApp.setState((s) => ({ camerasRev: s.camerasRev + 1, sheet: null }))
+          say(`Deleted ${c.name}. Pictures made with it keep their look.`)
+        }}><Trash2 size={20} />{sure ? 'Tap to confirm' : 'Delete'}</button>}
+      </div>
+    </div>
+    <div className="foot"><button className="btn main" onClick={() => { pickCamera(c.id); useApp.getState().go('camera') }}>{camera === c.id ? 'Shoot with this camera' : 'Load this camera'}</button></div>
+    <input ref={pick} type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) try { const k = await setOwnSample(f); setOwn(k); setScene(k) } catch (x) { fail(x) } }} />
+  </>)
 }
 
 /** Source picture at the same crop as the sample, without any film. */
-function usePlain(scene: string, on: boolean) {
+function usePlain(scene: string) {
   const [url, setUrl] = useState<string>()
   useEffect(() => {
-    if (!on) return
     let live = true
-    renderSample(PLAIN, scene, 1000, '4:3', { intensity: 0 }).then((u) => live && setUrl(u), () => {})
+    renderSample(PLAIN, scene, 1200, '4:5', { intensity: 0 }).then((u) => live && u && setUrl(u), () => {})
     return () => { live = false }
-  }, [scene, on])
+  }, [scene])
   return url
 }

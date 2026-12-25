@@ -17,7 +17,7 @@ export function Dial({ value, onChange, onCommit, min = -1, max = 1, zero = 0, s
   const text = format ? format(value) : `${value > 0 && min < 0 ? '+' : ''}${Math.round(value * 100)}`
   const off = (zero - value) / perPx
   return (
-    <div className="dial" role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number(value.toFixed(3))} aria-valuetext={text}
+    <div className={`dial ${value !== zero ? 'set' : ''}`} role="slider" tabIndex={0} aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={Number(value.toFixed(3))} aria-valuetext={text}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, v: value } }}
       onPointerMove={(e) => { if (drag.current) { const v = snap(drag.current.v - (e.clientX - drag.current.x) * perPx); if (v !== value) onChange(v) } }}
       onPointerUp={(e) => {
@@ -41,7 +41,8 @@ export function Dial({ value, onChange, onCommit, min = -1, max = 1, zero = 0, s
   )
 }
 
-export function Sheet({ open, onClose, title, tall, children, actions }: { open: boolean; onClose: () => void; title?: string; tall?: boolean; children: ReactNode; actions?: ReactNode }) {
+/** Rises from the bottom and can be pulled back down by its handle. `full` covers the screen and brings its own header. */
+export function Sheet({ open, onClose, title, tall, full, label, children, actions }: { open: boolean; onClose: () => void; title?: string; label?: string; tall?: boolean; full?: boolean; children: ReactNode; actions?: ReactNode }) {
   const controls = useDragControls()
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -56,12 +57,13 @@ export function Sheet({ open, onClose, title, tall, children, actions }: { open:
     <AnimatePresence>
       {open && (<>
         <motion.div key="scrim" className="scrim" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
-        <motion.div key="sheet" ref={ref} tabIndex={-1} style={{ outline: 'none' }} role="dialog" aria-modal="true" aria-label={title} className={`sheet ${tall ? 'tall' : ''}`}
+        <motion.div key="sheet" ref={ref} tabIndex={-1} style={{ outline: 'none' }} role="dialog" aria-modal="true" aria-label={label ?? title} className={`sheet ${full ? 'full' : tall ? 'tall' : ''}`}
           initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', stiffness: 420, damping: 42 }}
           drag="y" dragListener={false} dragControls={controls} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.9 }}
+          onPointerDown={(e) => { const t = e.target as Element; if (t.closest('.page-bar') && !t.closest('button')) controls.start(e) }}
           onDragEnd={(_, i) => { if (i.offset.y > 110 || i.velocity.y > 600) onClose() }}>
-          <div className="grab" onPointerDown={(e) => controls.start(e)} />
-          {title && <div className="sheet-head"><h2>{title}</h2>{actions}<button className="icon" aria-label="Close" onClick={onClose}><X size={22} /></button></div>}
+          {!full && <div className="grab" onPointerDown={(e) => controls.start(e)} />}
+          {title && !full && <div className="sheet-head"><h2>{title}</h2>{actions}<button className="icon" aria-label="Close" onClick={onClose}><X size={22} /></button></div>}
           {children}
         </motion.div>
       </>)}

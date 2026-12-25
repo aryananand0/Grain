@@ -32,7 +32,7 @@ export function validateCamera(p: unknown): string[] {
   return e
 }
 
-const COLOR = ['ev', 'balance', 'mix', 'contrast', 'shift', 'toe', 'shoulder', 'black', 'white', 'sat', 'satShadow', 'satHigh', 'density', 'hues', 'shadowTint', 'midTint', 'highTint', 'mono', 'infrared']
+const COLOR = ['ev', 'balance', 'mix', 'contrast', 'shift', 'toe', 'shoulder', 'black', 'white', 'sat', 'satShadow', 'satHigh', 'purity', 'density', 'hues', 'shadowTint', 'midTint', 'highTint', 'mono', 'infrared']
 const OPTICS = ['distort', 'fisheye', 'ca', 'soft', 'softEdge', 'sharp', 'radius', 'vignette', 'flash']
 const FX = ['halation', 'halationTint', 'bloom', 'diffuse', 'leak', 'leakHue', 'dust', 'scratch', 'smear', 'chromaNoise', 'bits', 'weave', 'flicker']
 const TAPE = ['luma', 'chroma', 'bleed', 'jitter', 'tracking', 'noise', 'headSwitch', 'dropout', 'scanline', 'ring', 'lines']

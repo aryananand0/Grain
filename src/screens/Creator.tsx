@@ -39,7 +39,7 @@ function Slide({ label, value, min, max, onChange, show }: { label: string; valu
 
 function Swatch({ c, on, onPick }: { c: CameraProfile; on: boolean; onPick: (c: CameraProfile) => void }) {
   const [ref, seen] = useSeen<HTMLButtonElement>('100px')
-  const url = useSample(c, 'pagoda', 160, '4:5', seen)
+  const url = useSample(c, 'garden', 200, '1:1', seen)
   return <button ref={ref} aria-pressed={on} aria-label={c.name} onClick={() => onPick(c)}><div className="t">{url && <img src={url} alt="" />}</div><span>{c.name}</span></button>
 }
 
@@ -59,7 +59,7 @@ function Preview({ draft, scene, plain }: { draft: CameraProfile; scene: string;
         const { draft: d, plain: p } = want.current
         const out = ref.current
         if (!out) return
-        const c = developNow(pic, newRecipe({ camera: d.id, profile: d, seed: 4207, intensity: p ? 0 : 1, frame: p ? 'none' : d.frame ?? 'none', stamp: p ? 'none' : d.stamp ?? 'none', crop: { aspect: d.aspect ?? '4:3', x: 0, y: 0, zoom: 1, rot: 0, angle: 0, flip: false } }), { maxSide: 900, bare: p })
+        const c = developNow(pic, newRecipe({ camera: d.id, profile: d, seed: 4207, intensity: p ? 0 : 1, frame: p ? 'none' : d.frame ?? 'none', stamp: p ? 'none' : d.stamp ?? 'none', crop: { aspect: d.aspect ?? '1:1', x: 0, y: 0, zoom: 1, rot: 0, angle: 0, flip: false } }), { maxSide: 900, bare: p })
         out.width = c.width; out.height = c.height
         out.getContext('2d')!.drawImage(c, 0, 0)
       })
@@ -120,7 +120,7 @@ function Bench({ id, from }: { id?: string; from?: string }) {
     setSaving(true)
     try {
       const saved = await saveCamera({ ...d, name: d.name.trim() })
-      say(id ? `Saved ${saved.name}.` : `${saved.name} is on the shelf.`)
+      say(id ? `Saved ${saved.name}.` : `${saved.name} is in your cameras.`)
       if (!id) useSettings.getState().pickCamera(saved.id)
       useApp.getState().open({ kind: 'camera', id: saved.id })
     } catch (e) { fail(e); setSaving(false) }
@@ -130,7 +130,7 @@ function Bench({ id, from }: { id?: string; from?: string }) {
     <div className="bench">
       <button className="shown" aria-label="Hold to see the original" onPointerDown={() => setPlain(true)} onPointerUp={() => setPlain(false)} onPointerLeave={() => setPlain(false)} onPointerCancel={() => setPlain(false)}><Preview draft={d} scene={scene} plain={plain} /></button>
       <div className="scenes col" role="group" aria-label="Sample pictures">
-        {SCENES.slice(0, 4).map((s) => <button key={s.id} aria-label={s.name} aria-pressed={scene === s.id} onClick={() => setScene(s.id)}><img src={`/samples/${s.id}.jpg`} alt="" /></button>)}
+        {['garden', 'street', 'night', 'lake'].map((id) => SCENES.find((s) => s.id === id)!).map((s) => <button key={s.id} aria-label={s.name} aria-pressed={scene === s.id} onClick={() => setScene(s.id)}><img src={`/samples/${s.id}.jpg`} alt="" /></button>)}
         <button aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : photo.current?.click())}>Your photo</button>
       </div>
     </div>

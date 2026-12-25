@@ -49,7 +49,7 @@ async function facts(): Promise<Row[]> {
 
 /** Times real work on this device: a 12 megapixel develop, a camera switch, and a cold shader build. */
 export async function benchmark(): Promise<Row[]> {
-  const small = await sampleSource('pagoda')
+  const small = await sampleSource('garden')
   const big = document.createElement('canvas')
   big.width = 4032; big.height = 3024
   big.getContext('2d')!.drawImage(small.src as CanvasImageSource, 0, 0, 4032, 3024)

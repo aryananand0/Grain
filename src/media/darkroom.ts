@@ -52,10 +52,11 @@ export function developNow(pic: Pic, recipe: Recipe, o: DevelopOpts, e = darkroo
   const short = Math.max(nativeShort, Math.min(o.maxSide, 1080)) / lay.short
   const [w, h] = fitOutput(lay.aspect, short, o.maxSide, o.maxPixels ?? 16_000_000)
   over = o.bare ? null : overlay({ frame: recipe.frame, stamp: recipe.stamp, at: recipe.stampAt, seed: recipe.seed, w, h, win: lay.win }, over)
-  e.setSource(pic.src, 0)
-  if (pic.second) e.setSource(pic.second, 1)
-  else e.clearSecond()
   const visible = Math.min(RW, RH) / Math.max(recipe.crop.zoom, 1)
+  const shrink = visible / Math.min(w, h) > 1.4
+  e.setSource(pic.src, 0, shrink)
+  if (pic.second) e.setSource(pic.second, 1, shrink)
+  else e.clearSecond()
   const ok = e.render(resolveLook(profile, recipe), {
     w, h, win: lay.win, over, mat: sourceMatrix(pic.w, pic.h, aspect, recipe.crop, o.weave),
     double: pic.second ? 1 : 0, seed: recipe.seed, frame: o.frame ?? recipe.seed & 0xffff,

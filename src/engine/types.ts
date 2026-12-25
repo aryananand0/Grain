@@ -22,6 +22,8 @@ export interface ColorModel {
   sat?: number
   satShadow?: number
   satHigh?: number
+  /** How well bright and deep colours keep their hue through the curves. 0 = three independent layers. */
+  purity?: number
   /** Subtractive colour: how much saturated colours darken. */
   density?: number
   /** Per hue: [shift in degrees, saturation multiplier, lightness offset]. */

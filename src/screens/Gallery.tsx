@@ -1,49 +1,43 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Check, ChevronLeft, Download, Heart, Layers, Share, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { Check, ChevronLeft, Heart, Image as ImageIcon, Layers, Settings, Share, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cameraById, cameraFor } from '../cameras/registry'
 import { db, deleteItems, getBlob, setFavorite, storageInfo, type Item } from '../db/db'
-import { rng } from '../engine/rng'
+import { frameLayout } from '../engine/frames'
 import { developNow, enqueue, freePic, loadPic, thumbFor } from '../media/darkroom'
 import { toBlob } from '../media/decode'
 import { exportItem, exportOriginal, needsDeveloping, shareFiles } from '../media/share'
 import { openVideo } from '../media/video'
 import { Viewfinder } from '../media/viewfinder'
 import { busy, fail, say, useApp } from '../state/app'
+import { useSettings } from '../state/settings'
 import { CameraArt } from '../ui/CameraArt'
 import { bytes, Chips, clock, useBlobUrl, useSeen } from '../ui/kit'
+import { Home } from '../ui/Home'
+import { Compare } from '../ui/icons'
+import { justify } from '../ui/justify'
 import { ImportButton } from './Studio'
 
-/** A loop drawn by hand around a chosen frame; every picture gets its own wobble. */
-const WaxCircle = memo(function WaxCircle({ id }: { id: string }) {
-  const d = useMemo(() => {
-    const r = rng([...id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7))
-    const j = (n: number) => (r() - 0.5) * n
-    const pts = Array.from({ length: 10 }, (_, i) => {
-      const a = -2.2 + j(0.2) + (i / 8.6) * Math.PI * 2
-      const k = 44 + j(5) - (i > 8 ? 4 : 0)
-      return [50 + Math.cos(a) * k * (1.02 + j(0.03)), 50 + Math.sin(a) * k * (0.97 + j(0.03))]
-    })
-    return pts.map((p, i) => {
-      if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`
-      const a = pts[Math.max(i - 2, 0)], b = pts[i - 1], c = pts[Math.min(i + 1, pts.length - 1)]
-      return `C${(b[0] + (p[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (p[1] - a[1]) / 6).toFixed(1)} ${(p[0] - (c[0] - b[0]) / 6).toFixed(1)} ${(p[1] - (c[1] - b[1]) / 6).toFixed(1)} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`
-    }).join('')
-  }, [id])
-  return <svg className="wax" viewBox="0 0 100 100" aria-hidden="true"><path d={d} /></svg>
-})
+/** Width over height of the developed picture, border included, worked out before anything is rendered. */
+function ratioOf(i: Item): number {
+  const { crop, frame } = i.recipe
+  if (i.kind === 'video' && i.baked) return i.w / i.h
+  const src = crop.rot % 2 ? i.h / i.w : i.w / i.h
+  const a = crop.aspect === 'original' ? src : crop.aspect.split(':').map(Number).reduce((x, y) => x / y)
+  return frameLayout(frame, a).aspect
+}
 
-const Cell = memo(function Cell({ item, picking, on, onTap }: { item: Item; picking: boolean; on: boolean; onTap: (i: Item) => void }) {
+const Cell = memo(function Cell({ item, w, h, picking, on, onTap }: { item: Item; w: number; h: number; picking: boolean; on: boolean; onTap: (i: Item) => void }) {
   const [ref, seen] = useSeen<HTMLButtonElement>('500px')
   const [blob, setBlob] = useState<Blob | null>(null)
   useEffect(() => { let live = true; if (seen) thumbFor(item).then((b) => live && setBlob(b), () => {}); return () => { live = false } }, [seen, item.id, item.rev]) // eslint-disable-line
   const url = useBlobUrl(blob)
   return (
-    <button ref={ref} className="cell" aria-pressed={picking ? on : undefined} onClick={() => onTap(item)}
+    <button ref={ref} className="cell" style={{ width: w, height: h }} aria-pressed={picking ? on : undefined} onClick={() => onTap(item)}
       aria-label={`${item.kind === 'video' ? 'Video' : 'Picture'}, ${cameraFor(item.recipe).name}, ${new Date(item.takenAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}${item.favorite ? ', favourite' : ''}`}>
       {url && <img src={url} alt="" decoding="async" />}
       {item.kind === 'video' && <span className="len">{item.mode === 'wiggle' ? 'Wiggle' : clock(item.duration ?? 0)}</span>}
-      {!!item.favorite && <WaxCircle id={item.id} />}
+      {!!item.favorite && <Heart className="fav" size={14} fill="#fff" color="#fff" />}
       {picking && <span className="tick">{on && <Check size={15} strokeWidth={3} />}</span>}
     </button>
   )
@@ -98,6 +92,9 @@ function useExport() {
   return { run, ui, working: !!state }
 }
 
+/** One picture brought in is one you want to work on. */
+const openOne = (d: Item[]) => { if (d.length === 1) useApp.getState().edit(d[0].id) }
+
 export function GalleryScreen({ active }: { active: boolean }) {
   const items = useLiveQuery(() => db.items.orderBy('takenAt').reverse().toArray(), [])
   const [filter, setFilter] = useState('all')
@@ -107,6 +104,7 @@ export function GalleryScreen({ active }: { active: boolean }) {
   const [sure, setSure] = useState(false)
   const [used, setUsed] = useState<{ used: number; persisted: boolean | null } | null>(null)
   const ex = useExport()
+  const loaded = useSettings((s) => s.camera)
   useEffect(() => { if (active) void storageInfo().then(setUsed) }, [active, items?.length])
   useEffect(() => { if (!active) { setPicking(false); setPicked(new Set()) } }, [active])
   useEffect(() => { if (sure) { const t = setTimeout(() => setSure(false), 3000); return () => clearTimeout(t) } }, [sure])
@@ -124,6 +122,16 @@ export function GalleryScreen({ active }: { active: boolean }) {
     return [...m.values()]
   }, [list])
 
+  const box = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(() => innerWidth)
+  useEffect(() => {
+    if (!active || !box.current) return
+    const o = new ResizeObserver(() => { if (box.current?.clientWidth) setWidth(box.current.clientWidth) })
+    o.observe(box.current)
+    return () => o.disconnect()
+  }, [active, !items?.length])
+  const target = width < 600 ? 172 : 210
+
   const tap = useCallback((i: Item) => {
     if (!picking) return setOpen(i.id)
     setPicked((p) => { const n = new Set(p); if (!n.delete(i.id)) n.add(i.id); return n })
@@ -135,12 +143,13 @@ export function GalleryScreen({ active }: { active: boolean }) {
   if (items && !items.length) return (
     <section className="screen" hidden={!active} aria-label="Gallery">
       <div className="empty">
-        <CameraArt className="art" body={cameraById('porto400').body} />
-        <h2>The contact sheet is blank</h2>
-        <p>Pictures you take land here. You can also bring some in from Photos.</p>
+        <CameraArt camera={cameraById(loaded)} />
+        <h2>No pictures yet</h2>
+        <p>What you shoot lands here. You can also develop photos and videos you already have.</p>
         <button className="btn main" onClick={() => useApp.getState().go('camera')}>Take a picture</button>
-        <ImportButton label="Import from Photos" className="btn" />
+        <ImportButton label="Import from Photos" className="btn" onDone={openOne} />
       </div>
+      <Home at="gallery" />
     </section>
   )
   return (
@@ -148,21 +157,22 @@ export function GalleryScreen({ active }: { active: boolean }) {
       <div className="head">
         <h1>{picking ? (picked.size ? `${picked.size} selected` : 'Select pictures') : 'Gallery'}</h1>
         {picking ? (<>
-          <button className="btn slim" onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((i) => i.id)))}>{picked.size === list.length ? 'None' : 'All'}</button>
+          <button className="link" onClick={() => setPicked(picked.size === list.length ? new Set() : new Set(list.map((i) => i.id)))}>{picked.size === list.length ? 'None' : 'All'}</button>
           <button className="icon" aria-label="Stop selecting" onClick={stop}><X size={22} /></button>
         </>) : (<>
-          <ImportButton className="btn slim" />
-          <button className="btn slim" style={{ margin: '0 8px 0 6px' }} onClick={() => setPicking(true)}>Select</button>
+          <ImportButton className="link" onDone={openOne} />
+          <button className="link" onClick={() => setPicking(true)}>Select</button>
+          <button className="icon" aria-label="Settings" onClick={() => useApp.getState().open({ kind: 'settings' })}><Settings size={21} /></button>
         </>)}
       </div>
       <Chips label="Show" value={filter} onChange={setFilter} options={[{ id: 'all', name: 'All' }, { id: 'fav', name: 'Favourites' }, { id: 'photo', name: 'Photos' }, { id: 'video', name: 'Videos' }, ...cams]} />
-      <div className="scroll">
+      <div className="scroll" ref={box}>
         {days.map((d) => (
           <section key={d[0].takenAt} className="daybox">
-            <div className="day"><h2>{dayName(d[0].takenAt)}</h2><span className="small dim num">{d.length}</span></div>
-            <div className="sheet-grid">{d.map((i) => <Cell key={i.id} item={i} picking={picking} on={picked.has(i.id)} onTap={tap} />)}</div>
+            <div className="day"><h2>{dayName(d[0].takenAt)}</h2></div>
+            {justify(d, ratioOf, width, target, 2).map((r) => <div key={r.items[0].id} className="line">{r.items.map((i, k) => <Cell key={i.id} item={i} w={r.widths[k]} h={r.height} picking={picking} on={picked.has(i.id)} onTap={tap} />)}</div>)}
           </section>))}
-        {items && !list.length && <div className="empty" style={{ height: 'auto', paddingTop: 80 }}><h2>Nothing here yet</h2><p>{filter === 'fav' ? 'Tap the heart on a picture to circle it.' : 'Pictures that match will show up here.'}</p></div>}
+        {items && !list.length && <div className="empty" style={{ height: 'auto', paddingTop: 80 }}><h2>Nothing here yet</h2><p>{filter === 'fav' ? 'Tap the heart on a picture to keep it here.' : 'Pictures that match will show up here.'}</p></div>}
         {!!list.length && used && (
           <button className="keep" onClick={() => useApp.getState().open({ kind: 'settings' })}>
             <span className="num">{bytes(used.used)} kept in this browser.</span> Export anything you want to be sure of. This is not a backup.
@@ -170,11 +180,12 @@ export function GalleryScreen({ active }: { active: boolean }) {
       </div>
       {picking && (
         <div className="bar" role="toolbar" aria-label="Selected pictures" inert={!picked.size || ex.working}>
-          <button onClick={() => ex.run(chosen)}><Share size={21} />Export</button>
-          <button onClick={async () => { const on = chosen.some((i) => !i.favorite); await setFavorite([...picked], on); stop() }}><Heart size={21} />{chosen.length && chosen.every((i) => i.favorite) ? 'Uncircle' : 'Circle'}</button>
-          <button disabled={!editable.length} onClick={() => { useApp.getState().edit(editable[0].id, editable.map((i) => i.id)); stop() }}><Layers size={21} />Edit together</button>
+          <button onClick={() => ex.run(chosen)}><Share size={22} />Export</button>
+          <button onClick={async () => { const on = chosen.some((i) => !i.favorite); await setFavorite([...picked], on); stop() }}><Heart size={22} />{chosen.length && chosen.every((i) => i.favorite) ? 'Unfavourite' : 'Favourite'}</button>
+          <button disabled={!editable.length} onClick={() => { useApp.getState().edit(editable[0].id, editable.map((i) => i.id)); stop() }}><Layers size={22} />Edit together</button>
           <button className={sure ? 'danger' : ''} onClick={async () => { if (!sure) return setSure(true); try { const n = chosen.length; await deleteItems(chosen.map((i) => i.id)); stop(); say(n > 1 ? `Deleted ${n} pictures.` : 'Deleted.') } catch (e) { fail(e) } }}><Trash2 size={21} />{sure ? 'Tap to confirm' : 'Delete'}</button>
         </div>)}
+      {!picking && <Home at="gallery" />}
       {ex.ui}
       {open && active && <Viewer list={list} id={open} onMove={setOpen} onClose={() => setOpen(null)} />}
     </section>
@@ -229,6 +240,14 @@ function Clip({ item, original }: { item: Item; original: boolean }) {
   return url ? <video key={url} src={url} controls playsInline autoPlay loop={item.mode === 'wiggle'} muted={item.mode === 'wiggle'} /> : <div className="spin" />
 }
 
+/** The neighbour's thumbnail, waiting just off screen while you swipe. */
+function Peek({ item, side }: { item?: Item; side: 'prev' | 'next' }) {
+  const [blob, setBlob] = useState<Blob | null>(null)
+  useEffect(() => { let on = true; setBlob(null); if (item) thumbFor(item).then((b) => on && setBlob(b), () => {}); return () => { on = false } }, [item?.id, item?.rev]) // eslint-disable-line
+  const url = useBlobUrl(blob)
+  return item && url ? <div className={`slot ${side}`}><img src={url} alt="" draggable={false} style={{ '--a': ratioOf(item) } as React.CSSProperties} /></div> : null
+}
+
 function Viewer({ list, id, onMove, onClose }: { list: Item[]; id: string; onMove: (id: string) => void; onClose: () => void }) {
   const at = list.findIndex((i) => i.id === id)
   const item = list[at] as Item | undefined
@@ -236,13 +255,23 @@ function Viewer({ list, id, onMove, onClose }: { list: Item[]; id: string; onMov
   const [sure, setSure] = useState(false)
   const [z, setZ] = useState({ k: 1, x: 0, y: 0 })
   const [pull, setPull] = useState(0)
+  const [glide, setGlide] = useState(false)
+  const [bare, setBare] = useState(false)
+  const tapped = useRef(0)
   const ex = useExport()
   const url = usePicture(item, original)
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => { setOriginal(false); setSure(false); setZ({ k: 1, x: 0, y: 0 }); setPull(0) }, [id])
   useEffect(() => { if (!item) onClose() }, [item]) // eslint-disable-line
   useEffect(() => { root.current?.focus({ preventScroll: true }) }, [])
-  const move = (d: number) => { const n = list[at + d]; if (n) onMove(n.id) }
+  const move = (d: number) => {
+    const n = list[at + d]
+    if (!n) return setPull(0)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return onMove(n.id)
+    setGlide(true)
+    setPull(-d * (innerWidth + 14))
+    setTimeout(() => { setGlide(false); setPull(0); onMove(n.id) }, 210)
+  }
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1) }
     addEventListener('keydown', k)
@@ -274,15 +303,19 @@ function Viewer({ list, id, onMove, onClose }: { list: Item[]; id: string; onMov
       if (pts.current.size) return begin()
       const s = g.current
       const dx = e.clientX - s.cx, dy = e.clientY - s.cy
-      setPull(0)
+      const settle = () => { setGlide(true); setPull(0); setTimeout(() => setGlide(false), 210) }
       if (z.k <= 1.02) setZ({ k: 1, x: 0, y: 0 })
-      if (s.many) return
+      if (s.many) return setPull(0)
       if (Math.hypot(dx, dy) < 8) {
-        if (e.timeStamp - last.current < 320 && item?.kind === 'photo') setZ(z.k > 1 ? { k: 1, x: 0, y: 0 } : { k: 2.5, x: (innerWidth / 2 - e.clientX) * 1.5, y: (innerHeight / 2 - e.clientY) * 1.5 })
+        setPull(0)
+        clearTimeout(tapped.current)
+        if (e.timeStamp - last.current >= 320) tapped.current = window.setTimeout(() => setBare((b) => !b), 230)
+        else if (item?.kind === 'photo') setZ(z.k > 1 ? { k: 1, x: 0, y: 0 } : { k: 2.5, x: (innerWidth / 2 - e.clientX) * 1.5, y: (innerHeight / 2 - e.clientY) * 1.5 })
         last.current = e.timeStamp
       } else if (z.k <= 1.02) {
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) move(dx < 0 ? 1 : -1)
         else if (dy > 90) onClose()
+        else settle()
       }
     },
     onPointerCancel: (e: React.PointerEvent) => { pts.current.delete(e.pointerId); setPull(0) },
@@ -291,23 +324,29 @@ function Viewer({ list, id, onMove, onClose }: { list: Item[]; id: string; onMov
   const editable = item.kind === 'photo' || !item.baked || !!item.frames
   const hasOriginal = item.kind === 'photo' || needsDeveloping(item)
   return (
-    <div className="viewer" ref={root} tabIndex={-1} style={{ outline: 0 }} role="dialog" aria-modal="true" aria-label="Picture">
-      <div className="studio-top">
+    <div className={`viewer ${bare ? 'bare' : ''}`} ref={root} tabIndex={-1} style={{ outline: 0 }} role="dialog" aria-modal="true" aria-label="Picture">
+      <div className="studio-top chrome" inert={bare}>
         <button className="icon" aria-label="Back to gallery" onClick={onClose}><ChevronLeft size={26} /></button>
-        <div className="grow" style={{ textAlign: 'center' }}><div className="name" style={{ lineHeight: '19px' }}>{cameraFor(item.recipe).name}</div><div className="small dim" style={{ fontSize: 12 }}>{new Date(item.takenAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div></div>
-        {hasOriginal ? <button className="btn slim" style={{ marginRight: 8 }} aria-pressed={original} onClick={() => setOriginal(!original)}>{original ? 'Developed' : 'Original'}</button> : <span style={{ width: 44 }} />}
+        <div className="grow" style={{ textAlign: 'center' }}><div className="name" style={{ lineHeight: '20px' }}>{cameraFor(item.recipe).name}</div><div className="dim" style={{ fontSize: 12, lineHeight: '15px' }}>{new Date(item.takenAt).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div></div>
+        {hasOriginal ? <button className={`icon ${original ? 'on' : ''}`} aria-label="Show the original" aria-pressed={original} onClick={() => setOriginal(!original)}><Compare /></button> : <span style={{ width: 44 }} />}
       </div>
       <div className="table" {...gestures}>
-        {item.kind === 'photo'
-          ? (url ? <img src={url} alt={original ? 'Original picture' : 'Developed picture'} draggable={false} style={{ transform: `translate(${z.x + pull}px, ${z.y}px) scale(${z.k})` }} /> : <div className="spin" />)
-          : <Clip key={`${item.id}${item.rev}`} item={item} original={original} />}
+        <div className="track" style={{ transform: `translateX(${pull}px)`, transition: glide ? 'transform 0.21s var(--ease)' : undefined }}>
+          <Peek item={list[at - 1]} side="prev" />
+          <div className="slot">
+            {item.kind === 'photo'
+              ? (url ? <img src={url} alt={original ? 'Original picture' : 'Developed picture'} draggable={false} style={{ '--a': original ? item.w / item.h : ratioOf(item), transform: `translate(${z.x}px, ${z.y}px) scale(${z.k})` } as React.CSSProperties} /> : <div className="spin" />)
+              : <Clip key={`${item.id}${item.rev}`} item={item} original={original} />}
+          </div>
+          <Peek item={list[at + 1]} side="next" />
+        </div>
       </div>
-      <div className="bar" role="toolbar" aria-label="Picture actions">
-        <button disabled={ex.working} onClick={() => ex.run([item])}><Share size={21} />{ex.working ? 'Developing' : 'Save'}</button>
-        <button aria-pressed={!!item.favorite} className={item.favorite ? 'on' : ''} onClick={() => setFavorite([item.id], !item.favorite)}><Heart size={21} fill={item.favorite ? 'currentColor' : 'none'} />{item.favorite ? 'Circled' : 'Circle'}</button>
-        {editable && <button onClick={() => useApp.getState().edit(item.id)}><SlidersHorizontal size={21} />Edit</button>}
-        {hasOriginal && <button disabled={ex.working} onClick={() => ex.run([item], true)}><Download size={21} />Original</button>}
-        <button className={sure ? 'danger' : ''} onClick={async () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 3000); return } try { const n = list[at + 1] ?? list[at - 1]; await deleteItems([item.id]); if (n) onMove(n.id); else onClose() } catch (e) { fail(e) } }}><Trash2 size={21} />{sure ? 'Confirm' : 'Delete'}</button>
+      <div className="bar chrome" role="toolbar" aria-label="Picture actions" inert={bare}>
+        <button disabled={ex.working} onClick={() => ex.run([item])}><Share size={22} />{ex.working ? 'Developing' : 'Save'}</button>
+        <button aria-pressed={!!item.favorite} onClick={() => setFavorite([item.id], !item.favorite)}><Heart size={22} fill={item.favorite ? 'currentColor' : 'none'} />Favourite</button>
+        {editable && <button onClick={() => useApp.getState().edit(item.id)}><SlidersHorizontal size={22} />Edit</button>}
+        {hasOriginal && <button disabled={ex.working} onClick={() => ex.run([item], true)}><ImageIcon size={22} />Original</button>}
+        <button className={sure ? 'danger' : ''} onClick={async () => { if (!sure) { setSure(true); setTimeout(() => setSure(false), 3000); return } try { const n = list[at + 1] ?? list[at - 1]; await deleteItems([item.id]); if (n) onMove(n.id); else onClose() } catch (e) { fail(e) } }}><Trash2 size={22} />{sure ? 'Confirm' : 'Delete'}</button>
       </div>
       {ex.ui}
     </div>

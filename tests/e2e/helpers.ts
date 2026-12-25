@@ -1,6 +1,20 @@
 import { expect, type Page } from '@playwright/test'
 
-export const nav = (p: Page, name: string) => p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name, exact: true }).click()
+/** Opens the app past the first-run page, which has its own test. */
+export async function open(p: Page) {
+  await p.addInitScript(() => { localStorage['grain-settings'] ??= JSON.stringify({ state: { welcomed: true }, version: 1 }) })
+  await p.goto('/')
+  await expect(p.getByRole('region', { name: 'Camera', exact: true })).toBeVisible()
+}
+/** Moves around the way a person does: from the camera's own bottom row, or from the matching bar on the other two screens. */
+export async function nav(p: Page, name: 'Camera' | 'Collection' | 'Gallery') {
+  if (await p.getByRole('region', { name: 'Camera', exact: true }).isVisible()) {
+    if (name === 'Gallery') await p.getByRole('button', { name: 'Open gallery' }).click()
+    if (name === 'Collection') { await p.getByRole('button', { name: /Change camera$/ }).click(); await p.getByRole('button', { name: 'All cameras' }).click() }
+    return
+  }
+  await p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: name === 'Collection' ? 'Cameras' : name, exact: true }).click()
+}
 
 /** Reads the app's own database from outside, so tests check what was really stored. */
 export const rows = (p: Page, store = 'items') => p.evaluate((s) => new Promise<any[]>((ok, no) => {

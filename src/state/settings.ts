@@ -36,6 +36,8 @@ export interface Settings {
   bitrate: 8 | 16 | 25
   exportSide: 2048 | 3072 | 4096
   seenInstall: boolean
+  /** The first-run page explains the camera request before the browser asks. */
+  welcomed: boolean
   set: (p: Partial<Settings>) => void
   pickCamera: (id: string) => void
   toggleFavorite: (id: string) => void
@@ -46,7 +48,7 @@ export const useSettings = create<Settings>()(
     (set, get) => ({
       camera: DEFAULT_CAMERA, favorites: ['porto400', 'neon800', 'pico', 'square600'], recent: [], mode: 'photo', facing: 'environment',
       aspect: 'auto', landscape: false, frame: 'auto', stamp: 'auto', gear: {}, gel: 0, temperature: 0, tint: 0,
-      grid: 'off', level: false, timer: 0, flash: 'off', mirror: true, sensorStills: true, mic: true, tapeSound: true, bitrate: 16, exportSide: 4096, seenInstall: false,
+      grid: 'off', level: false, timer: 0, flash: 'off', mirror: true, sensorStills: true, mic: true, tapeSound: true, bitrate: 16, exportSide: 4096, seenInstall: false, welcomed: false,
       set,
       pickCamera: (id) => set({ camera: id, recent: [id, ...get().recent.filter((x) => x !== id)].slice(0, 12) }),
       toggleFavorite: (id) => { const f = get().favorites; set({ favorites: f.includes(id) ? f.filter((x) => x !== id) : [...f, id] }) },

@@ -1,10 +1,12 @@
 # iPhone checklist
 
-The simulator has no real camera, sensor, heat or battery. Everything here needs a physical iPhone. Note the model and iOS version, then use Settings, Device check, Measure speed, Copy report.
+Written for an iPhone 15 Pro on iOS 26.6. The simulator has no real camera, sensor, heat or battery, and no iOS 26 simulator was available, so none of this has been confirmed yet. Use Settings, Device check, Measure speed, Copy report.
 
 **Install**
 - [ ] Follow the in-app steps in Safari. The icon looks right and Grain opens full screen
-- [ ] Header is sharp, status bar is black, tabs sit at the bottom, and every bottom button responds where you touch it. Repeat after force-quitting twice
+- [ ] It opens from black, with no white flash
+- [ ] The finder touches both sides of the screen and does not move when you open light, accessories or cameras
+- [ ] Header is sharp and clear of the Dynamic Island, the shutter row is clear of the home indicator, and every bottom button responds where you touch it. Repeat after force-quitting twice
 - [ ] Turn on Airplane Mode, force-quit, reopen: it starts, takes a picture and edits it
 
 **Camera**
@@ -21,6 +23,10 @@ The simulator has no real camera, sensor, heat or battery. Everything here needs
 - [ ] Note resolution, frame rate and file size. The second clip should be near the chosen bitrate
 - [ ] Record 5 minutes. Note heat, dropped frames and battery
 - [ ] Lock the phone while recording: the clip up to then is saved
+- [ ] Export an imported one-minute clip while the phone is warm. It saves whole, or says it could not; it must never save a short one
+
+**Looks**
+- [ ] Portraits of two people with different skin tones, a night street, direct flash and a bright sky, each on Porto 400, Neon 800 and Weekender. Skin looks like skin, skies keep their colour, and the saved picture matches the finder
 
 **Pictures**
 - [ ] Import 20 photos including HEIC and a 48 MP one, plus a 4K HDR clip

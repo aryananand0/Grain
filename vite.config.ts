@@ -13,7 +13,7 @@ export default defineConfig({
     VitePWA({
       // The app decides when to reload, so an update can never interrupt a capture or a recording.
       registerType: 'prompt',
-      includeAssets: ['icons/*.png', 'icons/*.svg', 'samples/*.jpg'],
+      includeAssets: ['icons/*.png', 'icons/*.svg', 'samples/*.jpg', 'cameras/**/*.webp'],
       manifest: {
         name: 'Grain', short_name: 'Grain', description: 'A film camera for your phone. Everything stays on the device.',
         id: '/', start_url: '/', scope: '/', display: 'standalone', orientation: 'portrait',
