@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { ArrowLeftRight, ChevronDown, Copy, Heart, Pencil, Plus, Search, Share, Trash2, X } from 'lucide-react'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { FAMILIES, LIBRARY } from '../cameras'
+import { BEST, FAMILIES, LIBRARY } from '../cameras'
 import { cameraById, forgetCamera, PLAIN } from '../cameras/registry'
 import { exportCamera, importCameraFile } from '../cameras/exchange'
 import { db } from '../db/db'
@@ -42,7 +42,8 @@ export function CollectionScreen({ active }: { active: boolean }) {
   const recent = useSettings((s) => s.recent)
   const [q, setQ] = useState('')
   const [searching, setSearching] = useState(false)
-  const [fam, setFam] = useState('all')
+  const fam = useApp((s) => s.shelf)
+  const setFam = (shelf: string) => useApp.setState({ shelf })
   const [scene, setScene] = useState<string | null>(null)
   const [own, setOwn] = useState<string | null>(null)
   const made = useLiveQuery(() => db.cameras.orderBy('createdAt').reverse().toArray(), []) ?? []
@@ -59,7 +60,7 @@ export function CollectionScreen({ active }: { active: boolean }) {
   }, [q, made])
   if (!mounted) return null
   const known = (l: string[]) => l.map(cameraById).filter((c, i) => c.id === l[i])
-  const favs = known(favorites), late = known(recent).slice(0, 8)
+  const favs = known(favorites), mine = favs.filter((c) => !BEST.includes(c) && !c.custom), late = known(recent).slice(0, 8)
   const section = (id: string, title: string, blurb: string, cams: CameraProfile[]) => (
     <section key={id} className="fam"><header><h2>{title}</h2><p className="small dim">{blurb}</p></header><Tiles cams={cams} scene={scene} /></section>
   )
@@ -71,7 +72,7 @@ export function CollectionScreen({ active }: { active: boolean }) {
       </div>
       {searching
         ? <label className="search"><Search size={18} /><input type="search" autoFocus placeholder="Portra, VHS, night…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search cameras" enterKeyHint="search" /></label>
-        : <Chips label="Kind of camera" value={fam} onChange={setFam} options={[{ id: 'all', name: 'All' }, { id: 'favs', name: 'Favourites' }, ...(made.length ? [{ id: 'made', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />}
+        : fam !== 'best' && <Chips label="Kind of camera" value={fam} onChange={setFam} options={[{ id: 'best', name: 'Best' }, { id: 'all', name: 'All' }, { id: 'favs', name: 'Favourites' }, ...(made.length ? [{ id: 'made', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />}
       <div className="scroll" ref={top}>
         {hits ? (hits.length
           ? <div className="fam"><Tiles cams={hits} scene={scene} /></div>
@@ -84,10 +85,16 @@ export function CollectionScreen({ active }: { active: boolean }) {
               {SCENES.map((x) => <button key={x.id} aria-label={x.name} aria-pressed={scene === x.id} onClick={() => setScene(x.id)}><img src={`/samples/${x.id}.jpg`} alt="" loading="lazy" decoding="async" /></button>)}
               <button className="word" aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : photo.current?.click())}>Your photo</button>
             </div>
+            {fam === 'best' && (<>
+              {section('best', 'The best ten', 'One for every kind of picture', BEST)}
+              {mine.length > 0 && section('mine', 'Your favourites', 'Cameras you gave a heart', mine)}
+              {made.length > 0 && section('made', 'Yours', 'Cameras you made or imported', made)}
+              <div className="pad" style={{ padding: '18px 16px 30px' }}><button className="btn" style={{ width: '100%' }} onClick={() => setFam('all')}>More cameras</button></div>
+            </>)}
             {fam === 'favs' && (favs.length ? <div className="fam"><Tiles cams={favs} scene={scene} /></div> : <div className="empty" style={{ height: 'auto', paddingTop: 60 }}><h2>No favourites yet</h2><p>Tap the heart on a camera and it will wait here, and beside the shutter.</p></div>)}
             {(fam === 'made' || (fam === 'all' && made.length > 0)) && section('made', 'Yours', 'Cameras you made or imported', made)}
             {FAMILIES.filter((f) => fam === 'all' || fam === f.id).map((f) => section(f.id, f.name, f.blurb, LIBRARY.filter((c) => c.family === f.id)))}
-            <div className="pad" style={{ padding: '18px 16px 30px' }}><button className="btn" style={{ width: '100%' }} onClick={() => file.current?.click()}>Import a camera file</button></div>
+            {fam !== 'best' && <div className="pad" style={{ padding: '18px 16px 30px' }}><button className="btn" style={{ width: '100%' }} onClick={() => file.current?.click()}>Import a camera file</button></div>}
           </>)}
       </div>
       <Home at="collection" />

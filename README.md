@@ -2,7 +2,7 @@
 
 # Grain
 
-Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 62 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
+Grain is a film camera for iPhone that runs in the browser and installs to the Home Screen. It has 70 cameras, from portrait film and disposables to instant prints, cinema stock and worn VHS tape, plus 10 house recipes built on them. You see the look live in the viewfinder, and you can change your mind afterwards, because the original is always kept.
 
 There is no account, no server and no purchase. Every picture and video is processed on the phone and stays there.
 
@@ -30,11 +30,11 @@ Photo, video, double exposure, half frame, photo booth, 3D wiggle, burst and tim
 
 ### Choose or build a camera
 
-Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
+The ten best cameras come first, and More opens all 80. Every camera shows a real photograph developed by it, next to its own portrait. Build your own from any of them, or import a `.cube` colour table.
 
 <table>
   <tr>
-    <td width="33%" valign="top"><img src="docs/images/collection.jpg" alt="The camera collection"><br>The collection</td>
+    <td width="33%" valign="top"><img src="docs/images/collection.jpg" alt="The ten best cameras"><br>The best ten</td>
     <td width="33%" valign="top"><img src="docs/images/detail.jpg" alt="One camera, with before and after"><br>Before and after</td>
     <td width="33%" valign="top"><img src="docs/images/creator.jpg" alt="Making a camera"><br>Your own camera</td>
   </tr>
@@ -57,9 +57,9 @@ Swap the camera, light, effects, lens, frame or crop at any time. You can also t
 <img src="docs/images/looks.jpg" alt="Eight photographs developed by eight different cameras">
 
 <details>
-<summary>All 72 cameras and recipes</summary>
+<summary>All 80 cameras and recipes</summary>
 <br>
-<img src="docs/images/cameras.jpg" alt="Portraits of all 72 cameras and recipes with their names">
+<img src="docs/images/cameras.jpg" alt="Portraits of all 80 cameras and recipes with their names">
 </details>
 
 The camera portraits are original 3D models, built and rendered by code in [`scripts/art`](scripts/art).

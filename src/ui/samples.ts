@@ -19,7 +19,7 @@ export const SCENES = [
   { id: 'picnic', name: 'Beach picnic', by: 'Scott Webb' },
 ]
 
-const BY_FAMILY: Record<Family, string> = { '35mm': 'garden', disposable: 'flash', digital: 'city', instant: 'picnic', cinema: 'night', mono: 'portrait', slide: 'lake', video: 'street', experimental: 'square', recipe: 'diner', custom: 'garden' }
+const BY_FAMILY: Record<Family, string> = { aesthetic: 'garden', '35mm': 'garden', disposable: 'flash', digital: 'city', instant: 'picnic', cinema: 'night', mono: 'portrait', slide: 'lake', video: 'street', experimental: 'square', recipe: 'diner', custom: 'garden' }
 /** One photograph per family, so neighbours can be compared and each shelf still looks like itself. */
 export const sceneFor = (c: Pick<CameraProfile, 'family'>) => BY_FAMILY[c.family] ?? 'garden'
 

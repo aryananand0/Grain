@@ -49,9 +49,9 @@ async function stills() {
     const noGrain = { grain: 0, chroma: 0, dust: 0, scratch: 0 }, noGlow = { hal: 0, bloom: 0, diffuse: 0, star: 0, ana: 0, smear: 0 }
     const steps = [{ ...noGlow, ...noGrain, intensity: 0, ca: 0, distort: 0, soft: 0, softEdge: 0, sharp: 0, vignette: 0 }, { ...noGrain, intensity: 0 }, noGrain, {}]
     const stages = steps.map((s) => url(draw('neon800', 'night', W * 2, H * 2, (l) => ({ ...l, ...s }), { zoom: 2.1, x: 0.12, y: -0.12 })))
-    const looks = [['porto400', 'garden'], ['neon800', 'night'], ['weekender', 'flash'], ['square600', 'picnic'], ['delta32', 'portrait'], ['aero', 'lake'], ['kodiak64', 'street'], ['vhs', 'city']]
+    const looks = [['porto400', 'garden'], ['neon800', 'night'], ['rosewater', 'diner'], ['square600', 'picnic'], ['delta32', 'portrait'], ['aero', 'lake'], ['deepend', 'street'], ['vhs', 'city']]
     return { stages, looks: looks.map(([id, ph]) => ({ name: LIBRARY.find((k) => k.id === id).name, note: LIBRARY.find((k) => k.id === id).inspired, url: url(draw(id, ph, 640, 800)) })), all: LIBRARY.map((k) => [k.id, k.name]) }
-  }, Object.fromEntries(['garden', 'night', 'flash', 'picnic', 'portrait', 'lake', 'street', 'city'].map((n) => [n, data(`public/samples/${n}.jpg`, 'jpeg')])))
+  }, Object.fromEntries(['garden', 'night', 'flash', 'picnic', 'portrait', 'lake', 'street', 'city', 'diner'].map((n) => [n, data(`public/samples/${n}.jpg`, 'jpeg')])))
   await server.close()
 
   const art = (id) => data(`public/cameras/${id}.webp`, 'webp')
@@ -59,7 +59,7 @@ async function stills() {
     <div style="position:absolute;left:96px;top:84px;font:600 180px/.9 Archivo;font-stretch:125%;letter-spacing:-.035em">Grain</div>
     <div style="position:absolute;left:104px;top:276px;width:560px;font-size:37px;line-height:1.3">A film camera for iPhone that runs in the browser and keeps every picture on the phone.</div>
     <img src="${art('porto400')}" style="position:absolute;left:78px;bottom:14px;width:520px">
-    ${[['01-camera', 700, 160], ['12-collection-disposable', 1052, 84], ['22-studio', 1404, 160]].map(([n, x, y]) => `<img src="${shot(n)}" style="position:absolute;left:${x}px;top:${y}px;width:328px;border-radius:30px;box-shadow:0 26px 50px #0005">`).join('')}</main>`)
+    ${[['01-camera', 700, 160], ['10-collection', 1052, 84], ['22-studio', 1404, 160]].map(([n, x, y]) => `<img src="${shot(n)}" style="position:absolute;left:${x}px;top:${y}px;width:328px;border-radius:30px;box-shadow:0 26px 50px #0005">`).join('')}</main>`)
   await page('stages', 1720, `<main style="width:1720px;padding:36px;background:#1a1a1a;display:grid;grid-template-columns:repeat(4,1fr);gap:16px;font:600 36px Archivo">${['Original', 'Lens and glow', 'Film colour', 'Grain'].map((t, i) => `<div><img src="${made.stages[i]}" style="width:100%;margin-bottom:14px">${t}</div>`).join('')}</main>`, 88)
   await page('looks', 1800, `<main style="width:1800px;padding:36px;background:#1a1a1a;display:grid;grid-template-columns:repeat(4,1fr);gap:34px 24px">${made.looks.map((l) => `<div><img src="${l.url}" style="width:100%"><div style="font:600 31px Archivo;margin-top:14px">${l.name}</div></div>`).join('')}</main>`)
   await page('cameras', 1800, `<main style="width:1800px;padding:30px;display:grid;grid-template-columns:repeat(9,1fr);gap:14px 6px">${made.all.map(([id, n]) => `<div style="text-align:center;font-size:20px"><img src="${art(id)}" style="width:100%">${n}</div>`).join('')}</main>`)
@@ -73,7 +73,7 @@ async function demo() {
   const feed = resolve(process.env.FEED ?? 'tests/fixtures/feed.mjpeg'), url = opt('url', 'http://localhost:4196/')
   const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-video-capture=${feed}`] })
   const c = await b.newContext({ viewport: { width: 393, height: 793 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, permissions: ['camera', 'microphone'],
-    storageState: { cookies: [], origins: [{ origin: new URL(url).origin, localStorage: [{ name: 'grain-settings', value: JSON.stringify({ state: { welcomed: true, seenInstall: true, recent: ['porto400', 'neon800', 'square600', 'delta32', 'kodiak64'] }, version: 1 }) }] }] } })
+    storageState: { cookies: [], origins: [{ origin: new URL(url).origin, localStorage: [{ name: 'grain-settings', value: JSON.stringify({ state: { welcomed: true, seenInstall: true, recent: ['porto400', 'neon800', 'square600', 'rosewater', 'pico'] }, version: 1 }) }] }] } })
   const p = await c.newPage(); p.setDefaultTimeout(5000)
   await p.goto(url); await p.waitForTimeout(2500)
   const cdp = await c.newCDPSession(p), dir = mkdtempSync(join(tmpdir(), 'grain-demo-')), seen = []
@@ -81,7 +81,7 @@ async function demo() {
   await cdp.send('Page.startScreencast', { format: 'png' })
   const tap = (name) => p.getByRole('button', { name }).first().click(), rest = (ms) => p.waitForTimeout(ms)
   await rest(900); await tap(/Change camera/); await rest(900)
-  for (const n of ['Neon 800', 'Midnight 3200', 'Square 600']) { await p.getByRole('button', { name: n, exact: true }).click(); await rest(1000) }
+  for (const n of ['Neon 800', 'Rosewater', 'Square 600']) { await p.getByRole('button', { name: n, exact: true }).click(); await rest(1000) }
   await tap(/Change camera/); await rest(500); await tap(/^(Take|Shutter)/); await rest(1500)
   await tap('Open gallery'); await rest(900); await p.locator('.cell').first().click(); await rest(1000); await tap('Edit'); await rest(1700)
   await cdp.send('Page.stopScreencast'); await b.close()

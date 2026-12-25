@@ -10,7 +10,7 @@ export async function open(p: Page) {
 export async function nav(p: Page, name: 'Camera' | 'Collection' | 'Gallery') {
   if (await p.getByRole('region', { name: 'Camera', exact: true }).isVisible()) {
     if (name === 'Gallery') await p.getByRole('button', { name: 'Open gallery' }).click()
-    if (name === 'Collection') { await p.getByRole('button', { name: /Change camera$/ }).click(); await p.getByRole('button', { name: 'All cameras' }).click() }
+    if (name === 'Collection') { await p.getByRole('button', { name: /Change camera$/ }).click(); await p.getByRole('button', { name: 'More cameras' }).click() }
     return
   }
   await p.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: name === 'Collection' ? 'Cameras' : name, exact: true }).click()

@@ -1,13 +1,15 @@
 import type { CameraProfile, Family } from '../engine/types'
+import { AESTHETIC } from './aesthetic'
 import { NEGATIVE } from './color-negative'
 import { DIGITAL, EXPERIMENTAL, VIDEO } from './digital-video'
 import { CINEMA, INSTANT } from './instant-cinema'
 import { MONO, SLIDE } from './mono-slide'
 import { RECIPES } from './recipes'
 
-export const CAMERAS: CameraProfile[] = [...NEGATIVE, ...DIGITAL, ...INSTANT, ...CINEMA, ...MONO, ...SLIDE, ...VIDEO, ...EXPERIMENTAL]
+export const CAMERAS: CameraProfile[] = [...AESTHETIC, ...NEGATIVE, ...DIGITAL, ...INSTANT, ...CINEMA, ...MONO, ...SLIDE, ...VIDEO, ...EXPERIMENTAL]
 
 export const FAMILIES: { id: Family; name: string; blurb: string }[] = [
+  { id: 'aesthetic', name: 'Aesthetic', blurb: 'Known by mood, not by film' },
   { id: '35mm', name: 'Classic 35mm', blurb: 'Colour negative in a metal can' },
   { id: 'disposable', name: 'Disposable', blurb: 'One roll, plastic lens, no settings' },
   { id: 'digital', name: 'Vintage digital', blurb: 'CCD sensors and memory cards' },
@@ -27,3 +29,6 @@ export const LIBRARY = [...CAMERAS, ...RECIPES]
 const byId = new Map(LIBRARY.map((c) => [c.id, c]))
 export const builtin = (id: string) => byId.get(id)
 export const DEFAULT_CAMERA = 'porto400'
+
+/** The ten shown first everywhere, one for each kind of picture people take most. The rest wait behind More. */
+export const BEST = ['porto400', 'rosewater', 'snowday', 'auric200', 'pico', 'afterdark', 'neon800', 'square600', 'press400', 'vhs'].map((id) => byId.get(id)!)

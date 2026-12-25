@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { FlipHorizontal2, Redo2, RotateCw, Shuffle, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { FAMILIES, LIBRARY } from '../cameras'
+import { BEST, FAMILIES, LIBRARY } from '../cameras'
 import { allCameras, cameraById, cameraFor, plainRecipe } from '../cameras/registry'
 import { addItem, db, getBlob, saveRecipe, saveThumb, type Item } from '../db/db'
 import { FRAMES } from '../engine/frames'
@@ -100,7 +100,7 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
   const [tab, setTab] = useState<Tab>('film')
   const [adj, setAdj] = useState<AdjustKey>('exposure')
   const [fx, setFx] = useState<AdjustKey>('grain')
-  const [family, setFamily] = useState<string>('suggested')
+  const [family, setFamily] = useState<string>('best')
   const [pic, setPic] = useState<Pic | null>(null)
   const [small, setSmall] = useState<Pic | null>(null)
   const [info, setInfo] = useState<Analysis | null>(null)
@@ -271,11 +271,12 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
   const rev = useApp((s) => s.camerasRev)
   const favs = useSettings((s) => s.favorites)
   const looks = useMemo(() => {
-    if (family === 'suggested') { const s = info ? suggest(info, LIBRARY.filter((c) => c.family !== 'video' || isVideo), 9) : []; const cur = cameraFor(item.recipe); return s.some((c) => c.id === cur.id) ? s : [cur, ...s] }
     if (family === 'favs') return favs.map(cameraById).filter((c, i) => c.id === favs[i])
     if (family === 'custom') return allCameras().filter((c) => c.custom)
-    return LIBRARY.filter((c) => c.family === family)
-  }, [family, info, favs, rev, isVideo]) // eslint-disable-line
+    const s = family === 'best' ? BEST : info ? suggest(info, LIBRARY.filter((c) => c.family !== 'video' || isVideo), 9) : []
+    // the loaded camera is always in the row, and so is the one the picture came with
+    return [...new Map([...(s.some((c) => c.id === r.camera) ? [] : [cameraFor(r)]), ...(s.some((c) => c.id === item.recipe.camera) ? [] : [cameraFor(item.recipe)]), ...s].map((c) => [c.id, c])).values()]
+  }, [family, info, favs, rev, isVideo, r.camera]) // eslint-disable-line
   const hasCustom = useMemo(() => allCameras().some((c) => c.custom), [rev])
   const ratio = r.crop.aspect !== 'original' ? r.crop.aspect : 'original'
   const [aw, ah] = ratio === 'original' ? [0, 0] : ratio.split(':').map(Number)
@@ -312,8 +313,8 @@ function Editor({ item, active }: { item: Item; active: boolean }) {
       <div className="tools" inert={progress !== null}>
         <div className="panel">
           {tab === 'film' && (<>
-            <div className="tray-top"><Chips label="Camera family" value={family} onChange={setFamily} options={[{ id: 'suggested', name: 'Suggested' }, { id: 'favs', name: 'Favourites' }, ...(hasCustom ? [{ id: 'custom', name: 'Yours' }] : []), ...FAMILIES.map((f) => ({ id: f.id as string, name: f.name }))]} />
-              <button className="icon" aria-label="Compare cameras" onClick={() => setCompare(true)}><Contact /></button></div>
+            <div className="tray-top"><Chips label="Cameras to try" value={family} onChange={setFamily} options={[{ id: 'best', name: 'Best' }, { id: 'suggested', name: 'Suggested' }, { id: 'favs', name: 'Favourites' }, ...(hasCustom ? [{ id: 'custom', name: 'Yours' }] : [])]} />
+              <button className="more" aria-label="More cameras" onClick={() => setCompare(true)}><Contact />More</button></div>
             <div className="looks" title={info && family === 'suggested' ? reason(info) : undefined}>
               {looks.map((c) => <LookButton key={c.id} small={small} r={r} cam={c} on={c.id === r.camera} onPick={pick} />)}
               {!looks.length && <p className="dim small" style={{ padding: '24px 0' }}>Tap the heart on a camera to keep it here.</p>}

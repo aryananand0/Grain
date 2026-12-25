@@ -124,6 +124,7 @@ input[type='text'], input[type='search'] { user-select: text; -webkit-user-selec
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 .tray-top { display: flex; align-items: center; padding-right: 6px; }
 .tray-top > :first-child { flex: 1; min-width: 0; }
+.tray-top .more { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; font: 510 15px/20px var(--text); }
 .picker { display: flex; align-items: stretch; }
 .shelf { position: relative; flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
 .shelf button { flex: none; width: 88px; padding: 2px 4px 6px; opacity: 0.5; transition: opacity 0.18s; }
@@ -198,7 +199,7 @@ input[type='text'], input[type='search'] { user-select: text; -webkit-user-selec
 .recent { padding: 8px 0 0; }
 .recent .shelf { padding: 0 10px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(156px, 44%), 1fr)); gap: 26px 12px; }
-.tile { position: relative; text-align: left; content-visibility: auto; contain-intrinsic-size: auto 270px; min-width: 0; }
+.tile { position: relative; text-align: left; min-width: 0; }
 .tile .photo { width: 100%; aspect-ratio: 4/5; object-fit: cover; background: var(--raised); }
 .tile .art { position: relative; width: 118px; height: 94px; margin: -66px 0 0 -4px; }
 .tile .name { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 15px; line-height: 20px; }

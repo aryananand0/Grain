@@ -97,7 +97,7 @@ export interface Fx {
 }
 
 export type Family =
-  | '35mm' | 'disposable' | 'digital' | 'instant' | 'cinema' | 'mono' | 'slide' | 'video' | 'experimental' | 'recipe' | 'custom'
+  | 'aesthetic' | '35mm' | 'disposable' | 'digital' | 'instant' | 'cinema' | 'mono' | 'slide' | 'video' | 'experimental' | 'recipe' | 'custom'
 
 export type BodyShape =
   | 'compact' | 'slr' | 'rangefinder' | 'disposable' | 'digicam' | 'folding' | 'instant' | 'cine' | 'super8'

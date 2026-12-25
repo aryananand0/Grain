@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAMERAS, FAMILIES, LIBRARY, RECIPES, builtin, DEFAULT_CAMERA } from '../../src/cameras'
+import { BEST, CAMERAS, FAMILIES, LIBRARY, RECIPES, builtin, DEFAULT_CAMERA } from '../../src/cameras'
 import { parseCameraFile, serializeCamera } from '../../src/cameras/exchange'
 import { sanitizeCamera, validateCamera } from '../../src/cameras/validate'
 import { filmTransform, linToOklab, toLinear } from '../../src/engine/color'
@@ -26,6 +26,12 @@ describe('camera collection', () => {
     expect(new Set(LIBRARY.map((c) => c.id)).size).toBe(LIBRARY.length)
     expect(new Set(LIBRARY.map((c) => c.name)).size).toBe(LIBRARY.length)
     expect(builtin(DEFAULT_CAMERA)).toBeTruthy()
+  })
+  it('leads with ten different cameras, the default among them', () => {
+    expect(BEST.every(Boolean)).toBe(true)
+    expect(new Set(BEST).size).toBe(10)
+    expect(BEST[0].id).toBe(DEFAULT_CAMERA)
+    expect(new Set(BEST.map((c) => c.family)).size).toBeGreaterThanOrEqual(8)
   })
   it('contains no two cameras that look alike', () => {
     // Colour response on 14 test patches, plus texture, compared pairwise in OKLab.

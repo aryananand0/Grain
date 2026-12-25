@@ -16,7 +16,7 @@ export default async ({ p, snap, step }) => {
     await step('settings', async () => { await tap('Open gallery'); await snap('07-gallery-empty') })
   }
   if (part.includes('b')) {
-    await step('coll', async () => { await p.getByRole('button', { name: /Change camera/ }).click(); await tap('All cameras'); await snap('10-collection', 2500) })
+    await step('coll', async () => { await p.getByRole('button', { name: /Change camera/ }).click(); await tap('More cameras'); await p.getByRole('radio', { name: 'Best' }).click(); await snap('10-collection', 2500); await tap('More cameras') })
     await step('scroll', async () => { await p.getByRole('radio', { name: 'Instant' }).click(); await snap('11-collection-instant', 1800); await p.getByRole('radio', { name: 'Disposable' }).click(); await snap('12-collection-disposable', 1800) })
     await step('detail', async () => { await p.locator('.tile').nth(1).click(); await snap('13-detail', 1800); await p.locator('.sheet .scroll').evaluate((e) => e.scrollTo(0, 660)); await snap('14-detail-2', 900); await p.locator('.sheet .scroll').evaluate((e) => e.scrollTo(0, 1500)); await snap('15-detail-3', 1200); await tap('Close') ; await p.waitForTimeout(500) })
     await step('creator', async () => { await tap('Make a camera'); await snap('16-creator', 1800); await p.locator('.sheet .scroll').evaluate((e) => e.scrollTo(0, 99999)); await snap('17-creator-2', 1500); await tap('Close') })
@@ -26,7 +26,7 @@ export default async ({ p, snap, step }) => {
     await step('viewer', async () => { await p.locator('.cell').nth(1).click(); await p.waitForTimeout(500); await tap('Favourite'); await snap('21-viewer', 1500) })
     await step('edit', async () => { await tap('Edit'); await snap('22-studio', 2500) })
     await step('tabs', async () => { for (const t of ['Light', 'Effects', 'Lens', 'Frame', 'Crop']) { await p.getByRole('tab', { name: t }).click(); await snap('23-studio-' + t.toLowerCase()) } })
-    await step('compare', async () => { await p.getByRole('tab', { name: 'Film' }).click(); await tap('Compare cameras'); await snap('24-compare', 2500); await tap('Close') })
+    await step('compare', async () => { await p.getByRole('tab', { name: 'Film' }).click(); await tap('More cameras'); await snap('24-compare', 2500); await tap('Close') })
     await step('select', async () => { await tap('Close without saving'); await p.waitForTimeout(400); await tap('Back to gallery').catch(() => {}); await tap('Select'); await p.locator('.cell').nth(0).click(); await p.locator('.cell').nth(3).click(); await snap('25-select'); await tap('Stop selecting') })
     await step('settings', async () => { await tap('Settings'); await snap('26-settings'); await tap('Add to Home Screen'); await snap('27-install', 900); await tap('Close') })
   }

@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CAMERAS, LIBRARY } from '../cameras'
+import { BEST } from '../cameras'
 import { cameraById, prebake } from '../cameras/registry'
 import { addItem } from '../db/db'
 import { frameLayout } from '../engine/frames'
@@ -54,7 +54,7 @@ function Level() {
   return <div aria-hidden style={{ position: 'absolute', left: '32%', right: '32%', top: '50%', height: 1.5, borderRadius: 1, background: ok ? 'var(--base)' : '#fff', opacity: 0.85, transform: `rotate(${-deg}deg)`, pointerEvents: 'none' }} />
 }
 
-/** Cameras within reach: favourites first, then recent ones. The order holds still while you flick through it. */
+/** Cameras within reach: the ten best, led by your own favourites and the last one you fetched from More. The order holds still while you flick through it. */
 function useReach() {
   const cam = useSettings((s) => s.camera)
   const favs = useSettings((s) => s.favorites)
@@ -62,9 +62,10 @@ function useReach() {
   const rev = useApp((s) => s.camerasRev)
   const ids = useMemo(() => {
     const known = (l: string[]) => l.filter((id) => cameraById(id).id === id)
-    const f = known(favs)
-    const at = (id: string) => { const i = LIBRARY.findIndex((c) => c.id === id); return i < 0 ? 999 : i }
-    return [...new Set([...f, ...known([...recent, cam]).sort((a, b) => at(a) - at(b)), ...(f.length < 3 ? CAMERAS.slice(0, 12).map((c) => c.id) : [])])]
+    const best = BEST.map((c) => c.id)
+    const mine = known(favs).filter((id) => !best.includes(id))
+    const fetched = known([cam, ...recent]).find((id) => !best.includes(id) && !mine.includes(id))
+    return [...(fetched ? [fetched] : []), ...mine, ...best]
   }, [favs, recent, cam, rev])
   useEffect(() => { prebake([...ids]) }, [ids])
   return ids
@@ -86,7 +87,7 @@ function Picker({ ids }: { ids: string[] }) {
       <div className="shelf" ref={ref} role="group" aria-label="Cameras within reach">
         {ids.map((id) => { const c = cameraById(id); return <button key={id} aria-pressed={id === cam} aria-label={c.name} onClick={() => pick(id)}><CameraArt camera={c} /><span>{c.name}</span></button> })}
       </div>
-      <button className="all" aria-label="All cameras" onClick={() => useApp.getState().go('collection')}><Contact />All</button>
+      <button className="all" aria-label="More cameras" onClick={() => { useApp.setState({ shelf: 'all' }); useApp.getState().go('collection') }}><Contact />More</button>
     </div>
   )
 }

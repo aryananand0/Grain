@@ -5,6 +5,8 @@ export type Sheet = null | { kind: 'settings' } | { kind: 'camera'; id: string }
 
 interface App {
   screen: Screen
+  /** Shelf open in the collection. 'best' is the short, simple view. */
+  shelf: string
   sheet: Sheet
   /** Photo open in the studio. */
   editing: string | null
@@ -24,7 +26,7 @@ interface App {
 
 let n = 0
 export const useApp = create<App>()((set) => ({
-  screen: 'camera', sheet: null, editing: null, batch: [], toast: null, busy: 0, camerasRev: 0,
+  screen: 'camera', shelf: 'best', sheet: null, editing: null, batch: [], toast: null, busy: 0, camerasRev: 0,
   go: (screen) => set({ screen, sheet: null }),
   open: (sheet) => set({ sheet }),
   edit: (editing, batch = []) => set(editing ? { editing, batch, screen: 'studio', sheet: null } : { editing, batch: [] }),

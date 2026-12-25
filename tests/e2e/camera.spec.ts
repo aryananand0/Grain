@@ -133,7 +133,7 @@ test('the picker keeps the chosen camera in view, and swiping the finder changes
   await expect(shelf.locator('[aria-pressed=true]')).toBeInViewport()
   const f = (await page.locator('.finder').boundingBox())!
   await page.mouse.move(f.x + f.width * 0.3, f.y + 200); await page.mouse.down(); await page.mouse.move(f.x + f.width * 0.8, f.y + 200, { steps: 4 }); await page.mouse.up()
-  await expect(page.getByRole('button', { name: 'About Pico 4' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'About Neon 800' })).toBeVisible()
 })
 
 test('the finder fills an iPhone 15 Pro and never moves when controls open', async ({ page }) => {
