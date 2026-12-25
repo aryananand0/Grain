@@ -1,8 +1,13 @@
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Preview, and so the browser tests, run under the same security headers as the deployed site.
+const headers = Object.fromEntries(JSON.parse(readFileSync('vercel.json', 'utf8')).headers[0].headers.map((h: { key: string; value: string }) => [h.key, h.value]))
+
 export default defineConfig({
+  preview: { headers },
   plugins: [
     react(),
     VitePWA({

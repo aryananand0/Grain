@@ -178,6 +178,12 @@ test('is installable: manifest, icons, viewport and touch icon', async ({ page, 
   expect(await page.locator('meta[content=black-translucent]').count()).toBe(0)
 })
 
+test('the deployed security policy blocks any upload to another address', async ({ page }) => {
+  expect(await page.evaluate(() => fetch('https://example.com/', { method: 'POST', body: 'x' }).then(() => 'sent', () => 'blocked'))).toBe('blocked')
+  const csp = (await page.request.get('/')).headers()['content-security-policy']
+  expect(csp).toContain("connect-src 'self' blob: data:;")
+})
+
 test('sends nothing anywhere: every request stays on this site', async ({ page }) => {
   const out: string[] = []
   page.on('request', (r) => { if (!/^(blob|data):/.test(r.url()) && (new URL(r.url()).host !== 'localhost:4198' || r.method() !== 'GET')) out.push(r.method() + ' ' + r.url()) })
@@ -186,6 +192,17 @@ test('sends nothing anywhere: every request stays on this site', async ({ page }
   await nav(page, 'Collection')
   await page.waitForTimeout(800)
   expect(out).toEqual([])
+})
+
+test('on its side, the studio still shows a usable picture and every tool', async ({ page }) => {
+  await page.setViewportSize({ width: 812, height: 402 })
+  await bring(page, [sample('portrait')])
+  await card(page).first().click()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  const studio = page.getByRole('region', { name: 'Studio editor' })
+  await expect.poll(async () => (await studio.getByLabel('Picture being edited').boundingBox())?.height ?? 0).toBeGreaterThan(220)
+  for (const t of ['Light', 'Effects', 'Lens', 'Frame', 'Crop', 'Film']) await studio.getByRole('tab', { name: t }).click()
+  await expect(studio.getByRole('button', { name: 'Done' })).toBeInViewport()
 })
 
 test('controls have names and are large enough to touch', async ({ page }) => {

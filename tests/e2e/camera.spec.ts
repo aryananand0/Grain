@@ -123,3 +123,15 @@ test('works with no network after the first visit, including taking a picture', 
   await nav(page, 'Collection')
   await expect(page.locator('.unit img.print').first()).toBeVisible()
 })
+
+test('the chosen camera stays in the middle of the strip, upright and on its side', async ({ page }) => {
+  for (const [width, height] of [[402, 812], [812, 402]]) {
+    await page.setViewportSize({ width, height })
+    await page.reload()
+    const off = () => page.getByRole('group', { name: 'Cameras' }).evaluate((s) => {
+      const a = s.getBoundingClientRect(), b = s.querySelector('[aria-pressed=true]')!.getBoundingClientRect()
+      return Math.abs(a.left + a.width / 2 - b.left - b.width / 2)
+    })
+    await expect.poll(off).toBeLessThan(6)
+  }
+})
