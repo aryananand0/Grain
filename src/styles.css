@@ -205,6 +205,12 @@ input[type='text'], input[type='search'] { user-select: text; -webkit-user-selec
 .tile .name { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 15px; line-height: 20px; }
 .tile .name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile p { color: var(--dim); font-size: 13px; line-height: 17px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 1px; text-wrap: pretty; }
+.more-tile { text-align: left; min-width: 0; align-self: start; transition: opacity 0.15s; }
+.more-tile:active { opacity: 0.65; }
+.more-tile .photo { display: grid; grid-template-columns: 1fr 1fr; place-items: center; align-content: space-evenly; width: 100%; aspect-ratio: 4/5; padding: 8px; background: var(--raised); }
+.more-tile img { width: 100%; height: auto; }
+.more-tile .name { display: block; margin-top: 33px; font: 540 15px/20px var(--name); font-stretch: 112%; }
+.more-tile p { color: var(--dim); font-size: 13px; line-height: 17px; margin-top: 1px; text-wrap: pretty; }
 .tile .in { font: 510 12px/20px var(--text); color: var(--dim); margin-left: auto; flex: none; }
 
 /* one camera */

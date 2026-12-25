@@ -30,5 +30,5 @@ const byId = new Map(LIBRARY.map((c) => [c.id, c]))
 export const builtin = (id: string) => byId.get(id)
 export const DEFAULT_CAMERA = 'porto400'
 
-/** The ten shown first everywhere, one for each kind of picture people take most. The rest wait behind More. */
-export const BEST = ['porto400', 'rosewater', 'snowday', 'auric200', 'pico', 'afterdark', 'neon800', 'square600', 'press400', 'vhs'].map((id) => byId.get(id)!)
+/** Shown first everywhere, one for each kind of picture people take most, with the disposables up front. The rest wait behind More. */
+export const BEST = ['porto400', 'weekender', 'festa27', 'overdue400', 'rosewater', 'snowday', 'auric200', 'pico', 'afterdark', 'neon800', 'square600', 'press400', 'vhs'].map((id) => byId.get(id)!)

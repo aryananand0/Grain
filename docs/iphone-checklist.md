@@ -26,7 +26,7 @@ Written for an iPhone 15 Pro on iOS 26.6. The simulator has no real camera, sens
 - [ ] Export an imported one-minute clip while the phone is warm. It saves whole, or says it could not; it must never save a short one
 
 **Looks**
-- [ ] Portraits of two people with different skin tones, a night street, direct flash and a bright sky, each on Porto 400, Neon 800 and Weekender. Skin looks like skin, skies keep their colour, and the saved picture matches the finder
+- [ ] Portraits of two people with different skin tones, a night street, direct flash and a bright sky, each on Porto 400, Neon 800, Weekender, Festa 27 and Overdue 400. Skin looks like skin, skies keep their colour, and the saved picture matches the finder
 
 **Pictures**
 - [ ] Import 20 photos including HEIC and a 48 MP one, plus a 4K HDR clip

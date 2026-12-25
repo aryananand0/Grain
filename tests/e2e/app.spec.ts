@@ -37,28 +37,28 @@ test('the first run explains the camera before asking, and only once', async ({ 
   await c.close()
 })
 
-test('the collection opens on ten cameras and keeps the rest behind More', async ({ page }) => {
+test('the collection opens on the best cameras and keeps the rest behind More', async ({ page }) => {
   await page.getByRole('button', { name: /Change camera$/ }).click()
-  await expect(page.getByRole('group', { name: 'Cameras within reach' }).getByRole('button')).toHaveCount(10)
+  await expect(page.getByRole('group', { name: 'Cameras within reach' }).getByRole('button')).toHaveCount(13)
   await page.getByRole('button', { name: 'Open gallery' }).click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Cameras', exact: true }).click()
   const tiles = page.locator('.tile')
-  await expect(tiles).toHaveCount(10)
+  await expect(tiles).toHaveCount(13)
   await page.getByRole('button', { name: 'More cameras' }).click()
-  await expect(tiles).toHaveCount(80)
+  await expect(tiles).toHaveCount(82)
   // one fetched from the full list joins the row beside the shutter, and stays when another is picked
   await page.getByRole('button', { name: /^Karaoke/ }).click()
   await page.getByRole('button', { name: 'Load this camera' }).click()
   await page.getByRole('button', { name: /Change camera$/ }).click()
   const row = page.getByRole('group', { name: 'Cameras within reach' }).getByRole('button')
-  await expect(row).toHaveCount(11)
+  await expect(row).toHaveCount(14)
   await row.filter({ hasText: 'Porto 400' }).click()
-  await expect(row).toHaveCount(11)
+  await expect(row).toHaveCount(14)
 })
 
 test('every camera has a portrait, and a made one is painted in its own colours', async ({ page }) => {
   await nav(page, 'Collection')
-  await expect(page.locator('.tile')).toHaveCount(80)
+  await expect(page.locator('.tile')).toHaveCount(82)
   await page.getByRole('button', { name: 'Make a camera' }).click()
   const sheet = page.getByRole('dialog', { name: 'Make a camera' })
   await sheet.getByLabel('Shell colour').fill('#1f7a3a')

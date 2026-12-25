@@ -4,7 +4,7 @@ What Dazz Cam documents on its [App Store page](https://apps.apple.com/us/app/id
 
 | Feature | In Grain | How, or why not |
 | --- | --- | --- |
-| Film, instant, disposable, toy, CCD, 8/16 mm and tape looks | Yes | 70 original cameras plus 10 house recipes, rendered in WebGL 2 |
+| Film, instant, disposable, toy, CCD, 8/16 mm and tape looks | Yes | 72 original cameras plus 10 house recipes, rendered in WebGL 2 |
 | Live preview with the look applied | Yes | Same shaders for preview, photo and video |
 | Keep the negative and develop it again | Yes | The original is always kept; edits are stored as a recipe |
 | Double exposure, half frame, photo booth, burst, timer | Yes | |

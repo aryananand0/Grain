@@ -20,8 +20,10 @@ export const SCENES = [
 ]
 
 const BY_FAMILY: Record<Family, string> = { aesthetic: 'garden', '35mm': 'garden', disposable: 'flash', digital: 'city', instant: 'picnic', cinema: 'night', mono: 'portrait', slide: 'lake', video: 'street', experimental: 'square', recipe: 'diner', custom: 'garden' }
+/** These sit side by side at the top of the featured cameras: each shows what it is best at. */
+const BY_ID: Record<string, string> = { festa27: 'street', overdue400: 'lake' }
 /** One photograph per family, so neighbours can be compared and each shelf still looks like itself. */
-export const sceneFor = (c: Pick<CameraProfile, 'family'>) => BY_FAMILY[c.family] ?? 'garden'
+export const sceneFor = (c: Pick<CameraProfile, 'id' | 'family'>) => BY_ID[c.id] ?? BY_FAMILY[c.family] ?? 'garden'
 
 const sources = new Map<string, Promise<Pic>>()
 let own: { id: string; pic: Pic } | null = null

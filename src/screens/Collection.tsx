@@ -31,10 +31,22 @@ export const Tile = memo(function Tile({ c, fav, current, scene }: { c: CameraPr
   )
 })
 
-function Tiles({ cams, scene }: { cams: CameraProfile[]; scene: string | null }) {
+/** The last place in the featured grid: a glimpse of what waits behind More. */
+const GLIMPSE = ['snorkel', 'fold70', 'reel16', 'plastic'].map(cameraById)
+function MoreTile({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="more-tile" aria-label="More cameras" onClick={onClick}>
+      <span className="photo" aria-hidden="true">{GLIMPSE.map((c) => <CameraArt key={c.id} camera={c} />)}</span>
+      <span className="name">More cameras</span>
+      <p>{LIBRARY.length - BEST.length} others, sorted by film, era and mood.</p>
+    </button>
+  )
+}
+
+function Tiles({ cams, scene, more }: { cams: CameraProfile[]; scene: string | null; more?: () => void }) {
   const favs = useSettings((s) => s.favorites)
   const current = useSettings((s) => s.camera)
-  return <div className="tiles">{cams.map((c) => <Tile key={c.id} c={c} fav={favs.includes(c.id)} current={c.id === current} scene={scene} />)}</div>
+  return <div className="tiles">{cams.map((c) => <Tile key={c.id} c={c} fav={favs.includes(c.id)} current={c.id === current} scene={scene} />)}{more && <MoreTile onClick={more} />}</div>
 }
 
 export function CollectionScreen({ active }: { active: boolean }) {
@@ -61,8 +73,8 @@ export function CollectionScreen({ active }: { active: boolean }) {
   if (!mounted) return null
   const known = (l: string[]) => l.map(cameraById).filter((c, i) => c.id === l[i])
   const favs = known(favorites), mine = favs.filter((c) => !BEST.includes(c) && !c.custom), late = known(recent).slice(0, 8)
-  const section = (id: string, title: string, blurb: string, cams: CameraProfile[]) => (
-    <section key={id} className="fam"><header><h2>{title}</h2><p className="small dim">{blurb}</p></header><Tiles cams={cams} scene={scene} /></section>
+  const section = (id: string, title: string, blurb: string, cams: CameraProfile[], more?: () => void) => (
+    <section key={id} className="fam"><header><h2>{title}</h2><p className="small dim">{blurb}</p></header><Tiles cams={cams} scene={scene} more={more} /></section>
   )
   return (
     <section className="screen" hidden={!active} aria-label="Camera collection">
@@ -86,10 +98,9 @@ export function CollectionScreen({ active }: { active: boolean }) {
               <button className="word" aria-pressed={!!own && scene === own} onClick={() => (own && scene !== own ? setScene(own) : photo.current?.click())}>Your photo</button>
             </div>
             {fam === 'best' && (<>
-              {section('best', 'The best ten', 'One for every kind of picture', BEST)}
+              {section('best', 'Best cameras', 'One for every kind of picture', BEST, () => setFam('all'))}
               {mine.length > 0 && section('mine', 'Your favourites', 'Cameras you gave a heart', mine)}
               {made.length > 0 && section('made', 'Yours', 'Cameras you made or imported', made)}
-              <div className="pad" style={{ padding: '18px 16px 30px' }}><button className="btn" style={{ width: '100%' }} onClick={() => setFam('all')}>More cameras</button></div>
             </>)}
             {fam === 'favs' && (favs.length ? <div className="fam"><Tiles cams={favs} scene={scene} /></div> : <div className="empty" style={{ height: 'auto', paddingTop: 60 }}><h2>No favourites yet</h2><p>Tap the heart on a camera and it will wait here, and beside the shutter.</p></div>)}
             {(fam === 'made' || (fam === 'all' && made.length > 0)) && section('made', 'Yours', 'Cameras you made or imported', made)}

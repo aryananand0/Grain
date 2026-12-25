@@ -54,7 +54,7 @@ function Level() {
   return <div aria-hidden style={{ position: 'absolute', left: '32%', right: '32%', top: '50%', height: 1.5, borderRadius: 1, background: ok ? 'var(--base)' : '#fff', opacity: 0.85, transform: `rotate(${-deg}deg)`, pointerEvents: 'none' }} />
 }
 
-/** Cameras within reach: the ten best, led by your own favourites and the last one you fetched from More. The order holds still while you flick through it. */
+/** Cameras within reach: the best ones, led by your own favourites and the last one you fetched from More. The order holds still while you flick through it. */
 function useReach() {
   const cam = useSettings((s) => s.camera)
   const favs = useSettings((s) => s.favorites)
